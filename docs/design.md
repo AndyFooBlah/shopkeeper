@@ -1,6 +1,6 @@
 # Shopkeeper — Game Design Document
 
-**Status:** Draft 2
+**Status:** Draft 3 — sections 5.1, 7.1, 8.3 and 12 revised by calibration
 **Date:** 2026-09-18
 **Name:** Shopkeeper — setting-neutral by design; the first setting is 1880s California
 
@@ -148,6 +148,19 @@ This mirroring is deliberate and load-bearing. The player *experiences being a c
 
 Haggling with suppliers is a later Hard-mode feature.
 
+### 6.4a Counter trade and over-the-counter trade
+
+**Most customers never become a conversation.** They read the sign board, take what they want, and put the money down. Only a fraction come to the counter to ask after something, place an order, or argue about a price.
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Customers per day | 32 | 19 | 9 |
+| Of those, conversations | 18% (~6) | 28% (~5) | 40% (~4) |
+
+> This split was forced by calibration and it is one of the more important decisions in the document. The original model gave every arrival a conversation, which capped trade at about eight customers a day — and at that volume **a perfect shop serving every single customer made $23 against $30 of rent.** The game was arithmetically unwinnable at every difficulty. A real Gold Rush general store saw dozens of transactions daily; asking a seven-year-old to type four hundred conversations a month is absurd, but so is a shop that sells eight things a day. Separating wordless trade from counter trade gives realistic volume and keeps conversations meaningful, and it makes the sign board genuinely load-bearing rather than decorative.
+
+A consequence for the UI: the ledger must **summarise over-the-counter trade by day**, not print a line per sale. A well-run Easy month produces over six hundred sales.
+
 ### 6.5 Spoilage and seasonality
 
 Perishables (apples, butter, eggs, baked goods) spoil. Without this, the correct play is to buy everything at once and inventory decisions vanish.
@@ -203,6 +216,10 @@ Customer requests are **not** independent random draws. Each game fixes a **town
 
 This makes early-game *listening* the rewarded skill and turns market research into a real activity. Bad investments still hurt, but the risk becomes **readable** rather than a coin flip.
 
+**Purchase quantity scales inversely with unit value.** A household buys six loaves of bread and one Sunday dress, never the reverse. This is how shopping works, and it is also an arithmetic necessity: with a flat quantity, covering $30 of rent took 98 calico dresses or 4,200 lb of flour against roughly 160 customer visits a month.
+
+Customers also mostly ask after things they could actually pay for, and never for more than their purse holds — otherwise close to half of all visits were wasted on requests nobody could complete.
+
 Difficulty controls two things about the profile:
 
 - **Concentration.** In Easy, customers ask for a narrow set of things, so choosing what business to be in is easy. In Medium and Hard the variety is wider and the signal takes real work to read.
@@ -234,7 +251,13 @@ The engine computes a theoretical cost for every item. The fair-price band is ce
 
 ### 8.3 Reputation as mechanism, ledger as score
 
-Reputation is never shown as a number. It surfaces in greeting warmth, customer frequency, willingness to place orders, and eventually in town gossip. It feeds back into demand, so greed produces fewer customers and therefore a worse ledger — the two scores align rather than compete. The end-of-game epilogue states the town's opinion plainly.
+Reputation is never shown as a number. It surfaces in greeting warmth, customer frequency, willingness to place orders, and eventually in town gossip. The end-of-game epilogue states the town's opinion plainly.
+
+**Standing scales footfall, and this is the load-bearing part.** A town that thinks well of you sends more people through the door; a town that thinks you a swindler stops coming.
+
+> Without this, gouging is simply the better strategy, and calibration proved it: a bot pricing at three times cost converted fewer customers but earned more on each, and since the same number walked in every day regardless, the arithmetic favoured greed. It beat the fair bot 43% to 10% on Easy. Once standing drives footfall, the gouger drops to **0%** — the worst outcome in the game. The two scores now agree instead of competing.
+
+**A short shelf is not an insult.** Customers who ask after something the shop has not got leave with essentially no loss of regard. This also came out of calibration: one person cannot make everything a town wants, so most visits end in "not stocked", and charging regard for each of them halved footfall over three weeks purely for the crime of being a small shop — an unrecoverable death spiral. What costs standing is **overcharging and breaking promises**, not running out of buckets.
 
 ### 8.4 The sign board binds
 

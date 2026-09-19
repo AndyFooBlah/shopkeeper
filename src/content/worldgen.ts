@@ -104,7 +104,10 @@ export function generateGame(
   const sellable = items
     .filter((i) => i.kind === 'finished' || (i.kind === 'raw' && i.tags.includes('staple')))
     .map((i) => i.id)
-  const profile = makeProfile(rng, sellable, cfg)
+  const staples = new Set(
+    items.filter((i) => i.kind === 'raw' && i.tags.includes('staple')).map((i) => i.id),
+  )
+  const profile = makeProfile(rng, sellable, cfg, (id) => staples.has(id))
 
   // --- the town itself
   const town = pickTown(rng, cfg.content.sanitised)

@@ -2,6 +2,8 @@ import type { CustomerId, GameState, ItemId, World } from './types'
 import type { Rng } from './rng'
 import type { Minor } from './money'
 import type { DifficultyConfig } from './config'
+import { theoreticalUnitCost } from './economy'
+import { standing } from './score'
 
 /**
  * The town's wants.
@@ -28,11 +30,20 @@ export interface Townsperson {
   purse: Minor
 }
 
+/**
+ * Spending money for one visit.
+ *
+ * Calibration found 45% of visits were customers asking after things they
+ * could not pay for, which wasted nearly half the town's trade. A ranch hand
+ * earned $30 a month and a Tombstone miner $4 a day, so a few dollars of
+ * household money on a shopping trip is right; the old figures were far too
+ * mean, especially once quantities scaled up.
+ */
 const PURSE: Record<Means, [number, number]> = {
-  poor: [15, 60],
-  modest: [40, 175],
-  comfortable: [150, 600],
-  wealthy: [400, 1500],
+  poor: [50, 200],
+  modest: [150, 500],
+  comfortable: [400, 1500],
+  wealthy: [1000, 4000],
 }
 
 export function makeTownsfolk(
@@ -69,15 +80,27 @@ export function makeProfile(
   rng: Rng,
   sellableItems: readonly ItemId[],
   cfg: DifficultyConfig,
+  isStaple: (item: ItemId) => boolean = () => false,
 ): TownProfile {
   const c = cfg.demand.concentration
-  const favouriteCount = Math.max(2, Math.round(sellableItems.length * (1 - c) * 0.8) + 2)
+  // Easy still wants a legible handful, but not so few that a game can hinge
+  // on whether the two favourites happen to be profitable. Calibration found
+  // seeds where the whole town wanted only coffee and cloth.
+  const favouriteCount = Math.max(3, Math.round(sellableItems.length * (1 - c) * 0.6) + 3)
   const favourites = new Set(rng.sample(sellableItems, favouriteCount))
   const weights: Record<ItemId, number> = {}
   for (const item of sellableItems) {
-    const base = favourites.has(item) ? rng.float(2, 5) : rng.float(0.05, 1)
-    // Higher concentration sharpens the contrast between wanted and not.
-    weights[item] = Math.pow(base, 1 + c * 2)
+    let w = favourites.has(item) ? rng.float(2, 5) * (1 + c * 4) : rng.float(0.1, 1)
+    // Reselling the grocer's own stock is a real part of the trade, but it
+    // should not BE the trade: the game is about making things.
+    //
+    // It does have a distinct economic shape worth keeping, though. Resale
+    // costs no working hours, so it scales without limit, while everything
+    // the player makes is capped by the twelve hours in a day. A steady
+    // grocery counter funding a capacity-limited workshop is a real and
+    // teachable structure.
+    if (isStaple(item)) w *= 0.7
+    weights[item] = w
   }
   return { weights }
 }
@@ -105,6 +128,33 @@ export interface Arrival {
   /** Hour of the shop day when the bell rings. */
   atHour: number
   purse: Minor
+  /**
+   * Whether this one comes to the counter to talk.
+   *
+   * Most trade in a general store is wordless: a customer reads the sign
+   * board, takes what they want and puts the money down. Only some come to
+   * ask after something, place an order or argue about a price. Separating
+   * the two is what lets the shop do a realistic volume of business without
+   * asking a seven-year-old to type four hundred conversations a month.
+   */
+  wantsCounter: boolean
+}
+
+/**
+ * How many of a thing a household buys at once.
+ *
+ * Scales inversely with unit value, which is both how real shopping works and
+ * the fix for an arithmetic problem the calibration harness exposed: with a
+ * flat quantity, covering $30 of rent took 98 calico dresses or 4,200 lb of
+ * flour against roughly 160 customer visits in a month, so no shop could ever
+ * make rent. Nobody buys one loaf of bread; nobody buys four Sunday dresses.
+ */
+export function typicalQty(rng: Rng, unitCost: Minor | null): number {
+  const c = unitCost ?? 50
+  if (c <= 10) return rng.int(4, 12) // bread, candles, nails, flour by the pound
+  if (c <= 40) return rng.int(2, 5) // aprons, coffee, buckets
+  if (c <= 150) return rng.int(1, 2) // shirts, trousers, a calico dress
+  return 1 // a Sunday dress, a quilt
 }
 
 /** Knuth's method; fine for the small means we use. */
@@ -128,7 +178,7 @@ function poisson(rng: Rng, mean: number): number {
  */
 export function generateArrivals(
   state: GameState,
-  _world: World,
+  world: World,
   townsfolk: readonly Townsperson[],
   profile: TownProfile,
   rng: Rng,
@@ -137,7 +187,21 @@ export function generateArrivals(
   const items = Object.keys(profile.weights)
   if (items.length === 0 || townsfolk.length === 0) return []
 
-  const count = poisson(rng, cfg.economy.customersPerDay)
+  const costOf = new Map<ItemId, Minor | null>()
+  for (const it of items) costOf.set(it, theoreticalUnitCost(world, it))
+
+  /**
+   * Standing scales footfall, and this is what makes the two scores agree.
+   *
+   * Without it, gouging is simply the better strategy: a swindler converts
+   * fewer customers but earns more on each, and since the same number walk
+   * through the door every day regardless, the arithmetic favours greed. The
+   * calibration harness found exactly that -- a bot pricing at three times
+   * cost beat a fair one on Easy. Making the town stop coming closes the loop
+   * the design depends on (design.md 8.3).
+   */
+  const repute = Math.max(0.35, Math.min(1.35, 1 + standing(state) * 0.6))
+  const count = poisson(rng, cfg.economy.customersPerDay * repute)
   const arrivals: Arrival[] = []
   const seen = new Set<CustomerId>()
 
@@ -153,18 +217,29 @@ export function generateArrivals(
 
     const mem = state.customers[person.id]
     const wants = rng.weighted(items, (it) => {
-      const w = profile.weights[it] ?? 0.1
+      let w = profile.weights[it] ?? 0.1
       // People come back for what they have asked after before.
-      return mem?.interests.includes(it) ? w * 1.6 : w
+      if (mem?.interests.includes(it)) w *= 1.6
+      // And they mostly ask after things they could actually pay for, so a
+      // farmhand's visit is not wasted on a Sunday dress he cannot buy.
+      const cost = costOf.get(it)
+      if (cost !== null && cost !== undefined && cost > person.purse) w *= 0.02
+      return w
     })
+
+    const cost = costOf.get(wants) ?? null
+    let qty = typicalQty(rng, cost)
+    // Nobody asks for more than they can pay for.
+    if (cost !== null && cost > 0) qty = Math.max(1, Math.min(qty, Math.floor(person.purse / cost)))
 
     arrivals.push({
       customer: person.id,
       name: person.name,
       wants,
-      qty: rng.weighted([1, 1, 1, 2, 2, 3, 4], (n) => 1 / n),
+      qty,
       atHour: rng.float(0.5, cfg.time.workingHours - 0.5),
       purse: person.purse,
+      wantsCounter: rng.chance(cfg.economy.conversationRate),
     })
   }
 

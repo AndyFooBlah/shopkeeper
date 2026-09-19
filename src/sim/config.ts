@@ -8,8 +8,14 @@ import { type Minor, major, USD_1880 } from './money'
  */
 export interface DifficultyConfig {
   economy: {
-    /** Mean customers per day. */
+    /**
+     * Mean customers through the door per day. Most are over-the-counter
+     * trade settled against the sign board; only `conversationRate` of them
+     * become an actual exchange at the counter.
+     */
     customersPerDay: number
+    /** Fraction of arrivals the player actually talks to. */
+    conversationRate: number
     /** Fair-price band as multiples of ingredient cost (design.md 8.2). */
     bandLow: number
     bandHigh: number
@@ -57,23 +63,23 @@ export const STARTING_RECIPES = 3
 
 export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   easy: {
-    economy: { customersPerDay: 8, bandLow: 1.25, bandHigh: 1.9, tolerance: 0.9, equipmentPriceMul: 0.8 },
+    economy: { customersPerDay: 32, conversationRate: 0.18, bandLow: 1.25, bandHigh: 1.75, tolerance: 0.55, equipmentPriceMul: 0.6 },
     demand: { concentration: 0.85, driftPerDay: 0 },
-    time: { workingHours: 12, productionSpeedMul: 0.75 },
+    time: { workingHours: 12, productionSpeedMul: 0.5 },
     resale: { ladder: false, gossip: false },
     interaction: { quickReplies: true },
     content: { sanitised: true },
   },
   medium: {
-    economy: { customersPerDay: 5, bandLow: 1.3, bandHigh: 1.6, tolerance: 0.5, equipmentPriceMul: 1.0 },
+    economy: { customersPerDay: 19, conversationRate: 0.28, bandLow: 1.3, bandHigh: 1.6, tolerance: 0.5, equipmentPriceMul: 0.9 },
     demand: { concentration: 0.5, driftPerDay: 0.04 },
-    time: { workingHours: 11, productionSpeedMul: 1.0 },
+    time: { workingHours: 11, productionSpeedMul: 0.85 },
     resale: { ladder: true, gossip: true },
     interaction: { quickReplies: true },
     content: { sanitised: false },
   },
   hard: {
-    economy: { customersPerDay: 3.5, bandLow: 1.35, bandHigh: 1.5, tolerance: 0.25, equipmentPriceMul: 1.25 },
+    economy: { customersPerDay: 9, conversationRate: 0.4, bandLow: 1.35, bandHigh: 1.5, tolerance: 0.25, equipmentPriceMul: 1.25 },
     demand: { concentration: 0.3, driftPerDay: 0.08 },
     time: { workingHours: 10, productionSpeedMul: 1.25 },
     resale: { ladder: true, gossip: true },

@@ -119,11 +119,17 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
     }
 
     case 'customer_left': {
+      /**
+       * A shop that has not got the thing today has not wronged anybody.
+       *
+       * Calibration found this was a death spiral: one person cannot make
+       * everything a town wants, so most visits ended in "not stocked", each
+       * cost regard, and footfall halved over three weeks purely for the
+       * crime of being a small shop. What should cost you standing is
+       * overcharging and breaking promises, not a short shelf.
+       */
       const mem = state.customers[ev.customer]
-      if (mem && ev.reason !== 'satisfied') {
-        mem.disappointments += 1
-        mem.regard -= 0.1
-      }
+      if (mem && ev.reason !== 'satisfied') mem.regard = clamp(mem.regard - 0.01, -1, 1)
       break
     }
 

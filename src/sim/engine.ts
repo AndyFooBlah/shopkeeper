@@ -242,30 +242,94 @@ export class Engine {
   }
 
   /**
+   * Settle trade that needs no conversation.
+   *
+   * Walks forward through the day's arrivals, selling to anyone who wants
+   * something posted, in stock and priced within reach. Stops at a customer
+   * who has come to the counter to talk, who then waits to be served.
+   *
+   * This split is what lets the shop do a realistic volume of business. A
+   * general store in a Gold Rush town saw dozens of transactions a day;
+   * asking a child to type four hundred conversations a month would be
+   * absurd, but so is a shop that only ever sells eight things.
+   */
+  private advanceThrough(uptoHour: number, away: boolean): void {
+    while (this.st.arrivalIndex < this.st.todaysArrivals.length) {
+      const a = this.st.todaysArrivals[this.st.arrivalIndex]!
+      if (a.atHour > uptoHour) break
+      if (a.wantsCounter && !away) break // they wait at the counter
+
+      this.st.arrivalIndex++
+      this.emit({
+        t: 'customer_arrived',
+        customer: a.customer,
+        name: a.name,
+        wants: a.wants,
+        qty: a.qty,
+        unattended: away,
+      })
+      if (away) continue
+
+      if (a.atHour > this.st.hour) this.st.hour = a.atHour
+      this.settle(a)
+    }
+  }
+
+  /** Try to sell to a passive customer at the posted price. */
+  private settle(a: Arrival): void {
+    const posted = this.st.signBoard[a.wants]
+    const available = qtyOf(this.st, a.wants)
+    if (posted === undefined || available === 0) {
+      this.emit({ t: 'customer_left', customer: a.customer, reason: 'not stocked' })
+      return
+    }
+    // Take what there is rather than walking out over a short shelf.
+    const qty = Math.min(a.qty, available, Math.floor(a.purse / Math.max(1, posted)))
+    if (qty <= 0) {
+      this.emit({
+        t: 'sale_refused',
+        customer: a.customer,
+        item: a.wants,
+        quotedPrice: posted,
+        reason: 'cannot_afford',
+      })
+      return
+    }
+
+    const cost = displayCost(this.st, this.world, a.wants, 1) ?? posted
+    const band = fairBand(cost, this.cfg)
+    const regard = this.st.customers[a.customer]?.regard ?? 0
+    if (!this.rng.chance(acceptanceChance(posted, band, this.cfg, regard))) {
+      this.emit({
+        t: 'sale_refused',
+        customer: a.customer,
+        item: a.wants,
+        quotedPrice: posted,
+        reason: 'too_dear',
+      })
+      return
+    }
+
+    this.emit({
+      t: 'sale_made',
+      customer: a.customer,
+      item: a.wants,
+      qty,
+      unitPrice: posted,
+      cogs: peekCost(this.st, a.wants, qty) ?? 0,
+    })
+  }
+
+  /**
    * Spend working hours. `away` marks a trip out of the shop, during which
    * the bell rings to an empty counter and the customer walks on.
    */
   private spendHours(hours: number, reason: string, away: boolean): Result {
     if (hours > this.hoursLeft) return fail('There are not enough hours left in the day.')
-    const from = this.st.hour
-    const to = from + hours
+    const to = this.st.hour + hours
     this.emit({ t: 'hours_spent', hours, reason })
-
-    if (away) {
-      while (this.st.arrivalIndex < this.st.todaysArrivals.length) {
-        const a = this.st.todaysArrivals[this.st.arrivalIndex]!
-        if (a.atHour > to) break
-        this.st.arrivalIndex++
-        this.emit({
-          t: 'customer_arrived',
-          customer: a.customer,
-          name: a.name,
-          wants: a.wants,
-          qty: a.qty,
-          unattended: true,
-        })
-      }
-    }
+    this.advanceThrough(to, away)
+    if (this.st.hour < to) this.st.hour = to
     return done
   }
 
@@ -416,6 +480,9 @@ export class Engine {
   nextCustomer(): ActiveCustomer | null {
     if (this.active) return this.active
     if (!this.st.dayOpen) return null
+
+    // Settle the wordless trade that happens while you wait.
+    this.advanceThrough(this.cfg.time.workingHours, false)
     if (this.st.arrivalIndex >= this.st.todaysArrivals.length) return null
 
     const a = this.st.todaysArrivals[this.st.arrivalIndex]!
