@@ -1,5 +1,6 @@
 import type {
   BookId,
+  CustomerId,
   Difficulty,
   GameState,
   ItemId,
@@ -22,7 +23,7 @@ import {
   isRentDay,
 } from './config'
 import { hasQty, expireLots, peekCost, qtyOf } from './inventory'
-import { displayCost, fairBand, judgePrice, acceptanceChance } from './economy'
+import { displayCost, fairBand, judgePrice, demandedQty } from './economy'
 import { forcedPrice, voluntaryPrice } from './resale'
 import { netWorth, passesMonth1 } from './score'
 import {
@@ -283,33 +284,28 @@ export class Engine {
       this.emit({ t: 'customer_left', customer: a.customer, reason: 'not stocked' })
       return
     }
-    // Take what there is rather than walking out over a short shelf.
-    const qty = Math.min(a.qty, available, Math.floor(a.purse / Math.max(1, posted)))
-    if (qty <= 0) {
-      this.emit({
-        t: 'sale_refused',
-        customer: a.customer,
-        item: a.wants,
-        quotedPrice: posted,
-        reason: 'cannot_afford',
-      })
-      return
-    }
-
     const cost = displayCost(this.st, this.world, a.wants, 1) ?? posted
     const band = fairBand(cost, this.cfg)
-    const regard = this.st.customers[a.customer]?.regard ?? 0
-    if (!this.rng.chance(acceptanceChance(posted, band, this.cfg, regard))) {
+    const wanted = demandedQty(posted, band, this.cfg, {
+      desired: a.qty,
+      regard: this.st.customers[a.customer]?.regard ?? 0,
+      politeness: this.st.politeness,
+      purse: a.purse,
+    })
+
+    if (wanted <= 0) {
       this.emit({
         t: 'sale_refused',
         customer: a.customer,
         item: a.wants,
         quotedPrice: posted,
-        reason: 'too_dear',
+        reason: posted * a.qty > a.purse ? 'cannot_afford' : 'too_dear',
       })
       return
     }
 
+    // Take what there is rather than walking out over a short shelf.
+    const qty = Math.min(wanted, available)
     this.emit({
       t: 'sale_made',
       customer: a.customer,
@@ -553,10 +549,14 @@ export class Engine {
 
     const cost = displayCost(this.st, this.world, c.wants, 1) ?? unitPrice
     const band = fairBand(cost, this.cfg)
-    const regard = this.st.customers[c.customer]?.regard ?? 0
-    const accepts = this.rng.chance(acceptanceChance(unitPrice, band, this.cfg, regard))
+    const takes = demandedQty(unitPrice, band, this.cfg, {
+      desired: wantQty,
+      regard: this.st.customers[c.customer]?.regard ?? 0,
+      politeness: this.st.politeness,
+      purse: c.purse,
+    })
 
-    if (!accepts) {
+    if (takes <= 0) {
       this.emit({
         t: 'sale_refused',
         customer: c.customer,
@@ -568,17 +568,18 @@ export class Engine {
       return { ok: true, value: { sold: false, total: 0 } }
     }
 
-    const cogs = peekCost(this.st, c.wants, wantQty) ?? 0
+    const sellQty = Math.min(takes, wantQty)
+    const cogs = peekCost(this.st, c.wants, sellQty) ?? 0
     this.emit({
       t: 'sale_made',
       customer: c.customer,
       item: c.wants,
-      qty: wantQty,
+      qty: sellQty,
       unitPrice,
       cogs,
     })
     this.active = null
-    return { ok: true, value: { sold: true, total } }
+    return { ok: true, value: { sold: true, total: unitPrice * sellQty } }
   }
 
   /** Send the customer away — you have not got it and cannot make it. */
@@ -617,6 +618,17 @@ export class Engine {
     if (!hasQty(this.st, order.item, order.qty)) return fail('You have not got them ready.')
     const cogs = peekCost(this.st, order.item, order.qty) ?? 0
     this.emit({ t: 'order_fulfilled', orderId, cogs })
+    return done
+  }
+
+  /**
+   * Record how civilly an exchange went. Called by the conversation layer
+   * after the model has judged the player's manner; -1 is curt, +1 is warm.
+   */
+  judgePoliteness(customer: CustomerId, score: number, note?: string): Result {
+    const clamped = Math.max(-1, Math.min(1, score))
+    const ev = { t: 'politeness_judged' as const, customer, score: clamped }
+    this.emit(note ? { ...ev, note } : ev)
     return done
   }
 

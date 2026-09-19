@@ -90,6 +90,7 @@ export type GameEvent =
   | { t: 'rent_paid'; amount: Minor; day: number }
   | { t: 'spoiled'; lines: { item: ItemId; qty: number; cost: Minor }[] }
   | { t: 'profile_drifted'; item: ItemId; weight: number }
+  | { t: 'politeness_judged'; customer: CustomerId; score: number; note?: string }
   | { t: 'diary_written'; day: number; text: string }
   | { t: 'day_ended'; day: number }
   | { t: 'month1_verdict'; passed: boolean; netWorth: Minor }

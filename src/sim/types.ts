@@ -209,6 +209,14 @@ export interface GameState {
    * the town's opinion, which is never shown as a number (design.md 8.3).
    */
   priceRecord: Record<PriceVerdictName, number>
+  /**
+   * How civilly the shop has been dealing lately, -1..1.
+   *
+   * Judged by the model after each counter conversation and kept as a decaying
+   * running average. It shifts every customer's demand curve slightly; it is
+   * never a substitute for pricing fairly.
+   */
+  politeness: number
   reputation: number
   /** Days on which equipment was voluntarily sold, for the trailing window. */
   equipmentSaleDays: number[]

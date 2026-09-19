@@ -238,6 +238,15 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
       break
     }
 
+    case 'politeness_judged': {
+      // Decaying running average, so one curt exchange does not define the
+      // shop and one charming one does not excuse a week of rudeness.
+      state.politeness = clamp(state.politeness * 0.8 + ev.score * 0.2, -1, 1)
+      const mem = state.customers[ev.customer]
+      if (mem) mem.regard = clamp(mem.regard + ev.score * 0.1, -1, 1)
+      break
+    }
+
     case 'diary_written':
       state.diary[ev.day] = ev.text
       break
@@ -323,6 +332,7 @@ export function emptyState(seed: number, difficulty: keyof typeof DIFFICULTIES):
     diary: {},
     customers: {},
     priceRecord: { below_cost: 0, cheap: 0, fair: 0, dear: 0, outrageous: 0 },
+    politeness: 0,
     reputation: 0,
     equipmentSaleDays: [],
     status: 'playing',
