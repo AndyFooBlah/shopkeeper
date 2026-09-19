@@ -14,7 +14,15 @@ import { FIRST_NAMES, SHOP_PATTERNS, SILLY_GRAMMAR, SURNAMES, TOWN_GRAMMAR, town
  * calibration harness (design.md 6.1).
  */
 
-/** The eight trades in the 1880s pool. A game gets a subset. */
+/**
+ * The trades in the 1880s pool. A game gets a subset.
+ *
+ * Weaving was removed: hand-weaving cloth at home was obsolete in 1880s
+ * California, the loom was not a normal catalogue article, and it was also the
+ * branch calibration flagged as most likely to be over-profitable. The sourced
+ * wool prices are kept in docs/price-research.md in case a later setting
+ * (1600s London, Edo Japan) wants the trade back.
+ */
 export const TRADES = [
   'baking',
   'milling',
@@ -23,7 +31,6 @@ export const TRADES = [
   'smithing',
   'dairy',
   'wood',
-  'cloth',
 ] as const
 export type Trade = (typeof TRADES)[number]
 

@@ -74,7 +74,6 @@ export const RAW_ITEMS: PricedItem[] = [
   raw('potato', 'potato', 'lb', 2, 'farm', ['vegetable'], 'lincoln1884', 'A peck 25c (1884); a peck of potatoes is about 15 lb.', 60, 'potatoes'),
   raw('pumpkin', 'pumpkin', 'each', 5, 'farm', ['vegetable', 'baking'], 'estimated', 'Not found in any period source read. Garden produce rarely appears in catalogues or wholesale tables.', 45, 'pumpkins'),
   raw('honey', 'honey', 'lb', 10, 'farm', ['baking'], 'sfmarket', 'SF, Nov 1884: comb honey "a to extra white, 9@10c; dark to good, 6@8c". LA, Dec 1881 retail: "Extracted 8@10 / Comb 16@17". LA, Dec 1879: "Clear extracted 10@11; comb, 15@17". Honey swung hard - 3-4.5c in the 1879 glut, 8-11c extracted in normal years - so 10c is a fair mid-market extracted price.'),
-  raw('wool', 'raw wool', 'lb', 22, 'farm', ['cloth'], 'chroniclingCA', "California clip, quoted direct. Christy & Wise (SF) circular of 3 Apr 1878, printed in the Daily LA Herald: Southern 12-month clip, strictly choice, free of burr and seed, 22-23c; burry and short grades 12-16c. Sacramento Record-Union, Apr 1880: 27-30c burry, 30-32c free southern (the peak year). Boston circular quoting California, Jul 1883: Southern spring clip 22-24c, low grade 12-19c (the slump). 22c is a mid-period figure for a decent local clip."),
 
   // dry goods
   raw('calico', 'calico', 'yard', 10, 'drygoods', ['cloth'], 'dawson1881', 'Print fabric 9.5c/yard, 1881.'),
@@ -129,7 +128,6 @@ export const EQUIPMENT: PricedItem[] = [
   equip('kettle', 'soap kettle', 200, 'sturdy', ['tallow'], 'A great iron pot for boiling things you would not wish to smell.', 'sears1897', '#16128 sugar or wash kettles with bails: 21.5 gal, 52 lb, $2.00. A soap kettle is a ~20-gallon article. The old $4.00 was about double.'),
   equip('moulds', 'candle moulds', 75, 'standard', ['tallow'], 'Tin tubes in a frame. Twelve candles at a go.', 'estimated', 'WEAK DERIVATION, not a citation. Absent from Sears 1897 (home candle-dipping was commercially dead by then and Sears sells finished candles instead), from Wards 1878 (dry goods only) and from Sargent 1874 (moulds are tinware, not hardware). A 12-tube tin mould is broadly the class of Sears #16840 wash boilers at 75-93c.'),
   equip('bench', 'workbench and hand tools', 600, 'standard', ['wood'], 'A vice, a plane, a saw and somewhere to lean on.', 'sears1897', 'Built from named items: bench vise $1.00, 26in hand saw 55c, jack plane 40c, smooth plane 36c, nail-holding hammer 75c, bit brace ~30c. Tools alone about $3.35, plus the bench, chisels and a square.'),
-  equip('loom', 'hand loom', 2200, 'complex', ['cloth'], 'Takes up half the back room and most of your afternoon.', 'estimated', 'UNSOURCED, and possibly anachronistic as a retail good: hand looms were not a normal catalogue article in the 1880s and the first catalogued American one post-dates the setting. See docs/price-research.md 3.'),
 ]
 
 // --- finished goods --------------------------------------------------------
@@ -172,7 +170,6 @@ export const FINISHED: ItemDef[] = [
   made('hoe', 'hoe', 'each', ['smithing'], undefined, 'hoes'),
   made('bucket', 'wooden bucket', 'each', ['wood'], undefined, 'wooden buckets'),
   made('stool', 'three-legged stool', 'each', ['wood'], undefined, 'stools'),
-  made('woolcloth', 'woven wool cloth', 'yard', ['cloth']),
 ]
 
 // --- books and recipes -----------------------------------------------------
@@ -185,7 +182,6 @@ export const BOOKS: BookDef[] = [
   { id: 'smithing', title: 'The Village Blacksmith, Illustrated', hours: 5, fee: 5, tags: ['smithing'] },
   { id: 'dairy', title: 'Butter, Cheese and the Dairy', hours: 3, fee: 5, tags: ['dairy'] },
   { id: 'woodwork', title: 'Homely Woodwork for Farm and Shop', hours: 4, fee: 5, tags: ['wood'] },
-  { id: 'weaving', title: 'The Handloom Weaver', hours: 5, fee: 5, tags: ['cloth'] },
 ]
 
 export const RECIPES: RecipeDef[] = [
@@ -274,11 +270,6 @@ export const RECIPES: RecipeDef[] = [
   { id: 'r_stool', name: 'stool', book: 'woodwork', hours: 2, equipment: ['bench'],
     inputs: [{ item: 'lumber', qty: 2 }],
     output: { item: 'stool', qty: 1 } },
-
-  // weaving
-  { id: 'r_woolcloth', name: 'woven wool cloth', book: 'weaving', hours: 4, equipment: ['loom'],
-    inputs: [{ item: 'wool', qty: 2 }],
-    output: { item: 'woolcloth', qty: 3 } },
 ]
 
 export const ALL_SUPPLIERS = SUPPLIERS
