@@ -55,6 +55,25 @@ describe('calibration', () => {
     }
   })
 
+  it('which trade the town wants does not decide the game on its own', () => {
+    // Some branches will always be kinder than others, but a player who lands
+    // in a candle town should not be playing a materially different game from
+    // one who lands in a dressmaking town.
+    const rates = new Map<string, { n: number; passed: number }>()
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const r = runGame(seed, 'easy', byName.diligent!)
+      if (!r.focus) continue
+      const e = rates.get(r.focus) ?? { n: 0, passed: 0 }
+      e.n += 1
+      if (r.passedMonth1) e.passed += 1
+      rates.set(r.focus, e)
+    }
+    const usable = [...rates.values()].filter((v) => v.n >= 5).map((v) => v.passed / v.n)
+    if (usable.length < 2) return
+    const spread = Math.max(...usable) - Math.min(...usable)
+    expect(spread).toBeLessThan(0.75)
+  })
+
   it('no single trade is the automatic answer on easy', () => {
     const chosen = new Map<string, number>()
     for (let seed = 1; seed <= SEEDS; seed++) {

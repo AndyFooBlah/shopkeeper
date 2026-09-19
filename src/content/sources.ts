@@ -27,6 +27,36 @@ export const PRICE_SOURCES = {
     url: 'https://libraryguides.missouri.edu/pricesandwages/1880-1889',
     note: 'Wage anchors: Tombstone gold miner $4/day (1884); ranch hand $30/month; teacher ~$30/month.',
   },
+  ward1878: {
+    label: 'Montgomery Ward & Co., Catalogue and Price List No. 21, Spring & Summer 1878',
+    url: 'https://archive.org/details/Montgomery57041',
+    note: 'Chicago mail-order. Runs roughly 10-15% under an 1880s country-store shelf price. NB the OCR lives at Recno57041_djvu.txt, not the item identifier.',
+  },
+  aldrich1893: {
+    label: 'Aldrich Report (S. Rep. 1394, 52d Cong. 2d sess., 1893), Table XI: Wholesale Prices for 52 Years',
+    url: 'https://archive.org/details/cu31924066506274',
+    note: 'WHOLESALE, eastern US, continuous 1840-1891. A retail uplift is applied wherever used and stated in the derivation. The tables are three-column and OCR interleaves decades, so every figure used here was date-checked by eye.',
+  },
+  sears1897: {
+    label: 'Sears, Roebuck & Co. Consumers Guide No. 104, Spring 1897',
+    url: 'https://archive.org/details/sears-roebuck-catalog-104-spring-1897',
+    note: 'Post-dates the setting and Sears was a deep discounter, so these read as a FLOOR for 1880s California rather than a midpoint.',
+  },
+  sargent1874: {
+    label: 'Sargent & Co., Price List and Illustrated Catalogue of Hardware, 1874',
+    url: 'https://archive.org/details/pricelistillustr01sarg',
+    note: "Manufacturer's list. Used for the blacksmiths' bellows.",
+  },
+  druggists1880: {
+    label: 'Morrisson, Plummer & Co., The Druggists\' Ready Reference, Chicago, 1880',
+    url: 'https://archive.org/details/druggistsreadyre00morr_2',
+    note: 'Wholesale druggists\' list, correctly dated to 1880. Used for potash and lye.',
+  },
+  sfmarket: {
+    label: 'San Francisco produce market quotations, 1879 and 1884',
+    url: 'https://www.loc.gov/resource/sn85042459/1879-04-13/ed-1/?sp=1',
+    note: 'Actual California figures: the SF market column in the Daily Los Angeles Herald, 13 Apr 1879, and the American Bee Journal v.20 no.47, 19 Nov 1884. Used for honey and beeswax.',
+  },
   estimated: {
     label: 'Informed estimate — NOT YET SOURCED',
     url: '',

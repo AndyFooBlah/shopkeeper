@@ -77,6 +77,33 @@ for (const [trade, rs] of tradeRows) {
   )
 }
 
+// --- is the trade you land in doing too much of the work?
+{
+  const easy = results.filter((r) => r.difficulty === 'easy' && r.strategy === 'diligent' && r.focus)
+  const rates = new Map<string, { n: number; passed: number }>()
+  for (const r of easy) {
+    const e = rates.get(r.focus!) ?? { n: 0, passed: 0 }
+    e.n += 1
+    if (r.passedMonth1) e.passed += 1
+    rates.set(r.focus!, e)
+  }
+  const usable = [...rates.entries()].filter(([, v]) => v.n >= 8)
+  if (usable.length > 1) {
+    const sorted = usable.sort((a, b) => b[1].passed / b[1].n - a[1].passed / a[1].n)
+    const best = sorted[0]![1]
+    const worst = sorted[sorted.length - 1]![1]
+    const spread = best.passed / best.n - worst.passed / worst.n
+    console.log(
+      `\nTRADE LUCK ON EASY: best ${sorted[0]![0]} ${pct(best.passed, best.n)}, ` +
+        `worst ${sorted[sorted.length - 1]![0]} ${pct(worst.passed, worst.n)}, ` +
+        `spread ${(spread * 100).toFixed(0)} points (want under 40)`,
+    )
+    console.log(
+      '  How much of the outcome is which trade the town happened to want, rather than how well it was run.',
+    )
+  }
+}
+
 // --- failure modes
 console.log('\nHOW GAMES WERE LOST')
 const lossReasons = new Map<string, number>()

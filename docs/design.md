@@ -1,6 +1,6 @@
 # Shopkeeper — Game Design Document
 
-**Status:** Draft 3 — sections 5.1, 7.1, 8.3 and 12 revised by calibration
+**Status:** Draft 4 — prices sourced; sections 6.1, 6.4a, 7, 8.3 and 12 revised by calibration
 **Date:** 2026-09-18
 **Name:** Shopkeeper — setting-neutral by design; the first setting is 1880s California
 
@@ -121,7 +121,11 @@ Every game feels different; nothing drifts. This also lets all artwork be pre-ge
 
 > **Do not synthesise the tech tree at runtime.** It collides with calibration (you cannot tune what will not hold still), with price consistency (the apples-at-2c-and-butter-at-$5 failure), and with art generation.
 
-Historical prices must be **sourced, not recalled** — neither from memory nor from a language model. Every price in the pool carries a citation.
+Historical prices must be **sourced, not recalled** — neither from memory nor from a language model. Every price in the pool carries a citation key defined in `src/content/sources.ts`, and the working is recorded in [`docs/price-research.md`](price-research.md).
+
+As of draft 4, **46 of 51 prices are sourced to a real document**: Montgomery Ward's 1878 catalogue, the 1893 Aldrich Report's 52-year wholesale series, Sears 1897 (a floor, since Sears undercut everyone and post-dates the setting), Sargent & Co.'s 1874 hardware list, an 1880 Chicago druggists' list, and actual San Francisco market columns from 1879 and 1884.
+
+Five remain estimated, and the reasons are instructive rather than lazy: `pumpkin` and `charcoal` were garden and local goods that no catalogue or wholesale table carried; `wool` needs a raw-fleece shrinkage ratio that was not found; `moulds` rests on a tinware analogy because home candle-dipping was commercially dead by the time Sears was printing; and `loom` may be **anachronistic as a purchasable good altogether** — hand looms were not a normal 1880s catalogue article. The harness prints the remaining debt on every run.
 
 ### 6.2 Price consistency and category balance
 
@@ -500,3 +504,6 @@ Phased position:
 | A model-drafted daily diary entry, editable by the player, is a fourth journal and is not scored |
 | Gemini 3.8 Flash to start; cost estimation and model selection deferred until the harness runs |
 | Name pools generated and recorded in `data/names.json`, with an `easy_ok` curation flag |
+| 46 of 51 prices sourced to period documents; the 5 remaining gaps are documented rather than guessed |
+| Customers have a demand curve, not an accept/reject roll, so a dear price costs part of a basket |
+| Politeness is a small multiplier on that curve, model-judged per conversation, never a licence to overcharge |

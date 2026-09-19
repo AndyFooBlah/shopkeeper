@@ -54,14 +54,14 @@ export const RAW_ITEMS: PricedItem[] = [
   raw('flour', 'flour', 'lb', 3, 'grocer', ['grain', 'baking'], 'lincoln1884', '1 cup = 1c (1884); a cup of flour is about 0.28 lb, so ~3.6c/lb. Rounded down for a country store.'),
   raw('cornmeal', 'cornmeal', 'lb', 2, 'grocer', ['grain', 'baking'], 'oldWest', '2c/lb, 1878 column.'),
   raw('sugar', 'sugar', 'lb', 8, 'grocer', ['baking'], 'oldWest', '7.5c/lb, 1878.'),
-  raw('salt', 'salt', 'lb', 1, 'grocer', ['baking'], 'estimated'),
+  raw('salt', 'salt', 'lb', 1, 'grocer', ['baking'], 'aldrich1893', "Ashton's, per 224-lb sack: 1881 $2.50, i.e. 1.1c/lb wholesale. Sears 1897 sells 3-lb cartons at 6c (2c/lb packaged); 1c is right for salt scooped from a barrel."),
   raw('lard', 'lard', 'lb', 7, 'grocer', ['baking'], 'oldWest', '7c/lb, 1878.', 90),
   raw('rice', 'rice', 'lb', 6, 'grocer', ['staple'], 'oldWest', '6c/lb, 1878.'),
   raw('beans', 'dried beans', 'lb', 5, 'grocer', ['staple'], 'oldWest', '8c/quart, 1878; a quart of dried beans is about 1.6 lb.'),
   raw('coffee', 'coffee', 'lb', 26, 'grocer', ['staple'], 'oldWest', '26c/lb roasted, 1878.'),
   raw('tea', 'tea', 'lb', 60, 'grocer', ['staple'], 'oldWest', '60c/lb oolong, 1878.'),
   raw('molasses', 'molasses', 'quart', 7, 'grocer', ['baking'], 'oldWest', '25c/gallon, 1878.'),
-  raw('yeast', 'yeast cake', 'each', 2, 'grocer', ['baking'], 'estimated', undefined, 21, 'yeast cakes'),
+  raw('yeast', 'yeast cake', 'each', 4, 'grocer', ['baking'], 'sears1897', "G 722 Magic Yeast, 5-cent size, 3 doz in box, 4c each. The retail unit was a nickel package.", 21, 'yeast cakes'),
   raw('cinnamon', 'cinnamon', 'oz', 4, 'grocer', ['baking', 'spice'], 'lincoln1884', 'Cloves/cassia 15c per quarter pound = ~3.75c/oz.'),
   raw('raisins', 'raisins', 'lb', 18, 'grocer', ['baking'], 'lincoln1884', '18c/lb, 1884.'),
   raw('currants', 'dried currants', 'lb', 10, 'grocer', ['baking'], 'lincoln1884', '10c/lb, 1884.'),
@@ -72,31 +72,31 @@ export const RAW_ITEMS: PricedItem[] = [
   raw('butter', 'butter', 'lb', 25, 'farm', ['baking', 'dairy'], 'lincoln1884', '1 cup 20c (1884); a cup of butter is about half a pound.', 18),
   raw('milk', 'milk', 'quart', 5, 'farm', ['dairy'], 'lincoln1884', 'Cup 2c = 8c/quart retail; less direct from the wagon.', 3),
   raw('potato', 'potato', 'lb', 2, 'farm', ['vegetable'], 'lincoln1884', 'A peck 25c (1884); a peck of potatoes is about 15 lb.', 60, 'potatoes'),
-  raw('pumpkin', 'pumpkin', 'each', 5, 'farm', ['vegetable', 'baking'], 'estimated', undefined, 45, 'pumpkins'),
-  raw('honey', 'honey', 'lb', 15, 'farm', ['baking'], 'estimated'),
-  raw('wool', 'raw wool', 'lb', 22, 'farm', ['cloth'], 'estimated'),
+  raw('pumpkin', 'pumpkin', 'each', 5, 'farm', ['vegetable', 'baking'], 'estimated', 'Not found in any period source read. Garden produce rarely appears in catalogues or wholesale tables.', 45, 'pumpkins'),
+  raw('honey', 'honey', 'lb', 10, 'farm', ['baking'], 'sfmarket', 'SF, Nov 1884: comb honey "a to extra white, 9@10c; dark to good, 6@8c". SF, Apr 1879: "comb 6@9c per pound". California comb honey ran 6-14c wholesale; the old 15c was above every California quotation found.'),
+  raw('wool', 'raw wool', 'lb', 22, 'farm', ['cloth'], 'estimated', 'UNSOURCED and the weakest figure in the pool. Aldrich has Ohio fine fleece SCOURED at 71c-$1.03/lb across 1878-85, but raw fleece sells far below that on shrinkage and no shrinkage ratio or California clip quotation was found. See docs/price-research.md 4 on the weaving branch.'),
 
   // dry goods
   raw('calico', 'calico', 'yard', 10, 'drygoods', ['cloth'], 'dawson1881', 'Print fabric 9.5c/yard, 1881.'),
   raw('shirting', 'brown shirting', 'yard', 9, 'drygoods', ['cloth'], 'oldWest', '8-9c/yard, 1860-1882.'),
   raw('ticking', 'ticking', 'yard', 18, 'drygoods', ['cloth'], 'oldWest', '17-18c/yard, 1860-1882.'),
   raw('satinet', 'satinet', 'yard', 56, 'drygoods', ['cloth', 'fine'], 'oldWest', '54-59c/yard, 1860-1882. The good wool cloth.'),
-  raw('flannel', 'flannel', 'yard', 25, 'drygoods', ['cloth'], 'estimated'),
-  raw('thread', 'spool of thread', 'each', 5, 'drygoods', ['notions'], 'estimated', "Dawson's 30c is a large or wholesale spool; a single retail spool was far less.", undefined, 'spools of thread'),
-  raw('buttons', 'buttons', 'dozen', 5, 'drygoods', ['notions'], 'estimated'),
-  raw('ribbon', 'ribbon', 'yard', 8, 'drygoods', ['notions'], 'estimated'),
-  raw('lace', 'lace', 'yard', 12, 'drygoods', ['notions', 'fine'], 'estimated'),
-  raw('leather', 'leather', 'sq ft', 20, 'drygoods', ['leather'], 'estimated'),
+  raw('flannel', 'flannel', 'yard', 25, 'drygoods', ['cloth'], 'ward1878', "#765 White Flannel, plain, N.P. Co. No. 3, 3/4 wide: 25c. This is ALL-WOOL flannel; Ward's cotton flannels ran 8-15.5c/yd."),
+  raw('thread', 'spool of thread', 'each', 5, 'drygoods', ['notions'], 'ward1878', "#2715 Clark's best six-cord O.N.T. spool cotton, 200 yards, per doz 57.5c = 4.8c/spool. Confirms that Dawson's 1881 figure of 30c was for a dozen.", undefined, 'spools of thread'),
+  raw('buttons', 'buttons', 'dozen', 5, 'drygoods', ['notions'], 'ward1878', '#2610 Agate buttons, shirt size, 12 doz for 70c = 5.8c/dozen.'),
+  raw('ribbon', 'ribbon', 'yard', 8, 'drygoods', ['notions'], 'ward1878', '#4380 Cord Edge Silk Ribbon No. 5 (1 in.), 75c per 10-yard piece = 7.5c/yd.'),
+  raw('lace', 'lace', 'yard', 10, 'drygoods', ['notions', 'fine'], 'ward1878', "Cotton laces sold per 12-yard piece: #1750 Crochet Edging 70c = 5.8c/yd; #1715 Valenciennes up to $1.00 = 8.3c/yd. Top of the cotton range plus a store markup. Above ~15c it would have to be silk."),
+  raw('leather', 'leather', 'sq ft', 30, 'drygoods', ['leather'], 'aldrich1893', 'Harness leather wholesale per pound, date-checked: Apr 1879 32c, Jan 1880 41c, Jul 1880 42c, Jan 1881 40c. A harness side weighs 17-22 lb over roughly 20-25 sq ft, so about 1 lb/sq ft. Sole leather ran cheaper, hence 30c rather than the 33-42c harness figure.'),
 
   // hardware
-  raw('iron', 'bar iron', 'lb', 4, 'hardware', ['metal'], 'estimated'),
-  raw('nailrod', 'nail rod', 'lb', 5, 'hardware', ['metal'], 'estimated'),
-  raw('tallow', 'tallow', 'lb', 8, 'hardware', ['tallow'], 'estimated'),
-  raw('wick', 'candle wick', 'yard', 2, 'hardware', ['tallow'], 'estimated'),
-  raw('lye', 'lye', 'lb', 6, 'hardware', ['tallow'], 'estimated'),
-  raw('beeswax', 'beeswax', 'lb', 30, 'hardware', ['tallow'], 'estimated'),
-  raw('lumber', 'pine board', 'each', 15, 'hardware', ['wood'], 'estimated', undefined, undefined, 'pine boards'),
-  raw('charcoal', 'charcoal', 'bushel', 12, 'hardware', ['metal'], 'estimated'),
+  raw('iron', 'bar iron', 'lb', 4, 'hardware', ['metal'], 'aldrich1893', 'Best refined rolled bar iron per gross ton (2,240 lb), date-checked: 1878 $44.24, 1880 $60.38, 1883 $50.30, i.e. 2.0-2.7c/lb wholesale. A country hardware store at about 1.6x wholesale gives 4c/lb retail.'),
+  raw('nailrod', 'nail rod', 'lb', 5, 'hardware', ['metal'], 'aldrich1893', 'DERIVATION, not a citation: nail rod itself was not found. It was a semi-finished bar carrying a premium over merchant bar iron, so 1.25x the sourced 4c bar-iron retail.'),
+  raw('tallow', 'tallow', 'lb', 8, 'hardware', ['tallow'], 'aldrich1893', 'Prime city tallow in hogsheads, per lb wholesale: Jul 1880 6.25c, with the series running 5c-8.4c across 1878-85. 8c sits at the top of the wholesale band, which is right as a hardware-store retail price.'),
+  raw('wick', 'candle wicking', 'ball', 3, 'hardware', ['tallow'], 'ward1878', "Sears #19325 candle wicking 22c/lb; Ward's #2544 gives the conversion, 8 balls to the pound. 22c / 8 = 2.75c per ball. Candle wicking was never sold by the yard - that is LAMP wicking, a different article. The unit was wrong before, not just the price.", undefined, 'balls of wicking'),
+  raw('lye', 'lye', 'lb', 8, 'hardware', ['tallow'], 'druggists1880', 'Crude potash 8c/lb; Babbitt\'s lye in balls, 2 and 4 doz cases, $1.00/doz = 8.3c per can. Corroborated at Sears 1897: Lewis and Babbitt\'s 9c, Vulcan 8c.'),
+  raw('beeswax', 'beeswax', 'lb', 30, 'hardware', ['tallow'], 'sfmarket', 'SF Apr 1879: "Beeswax - moves slowly at 20@25c per pound". SF Nov 1884: "wholesale, 24@27", with a buyer advertising 25c delivered. California wholesale 20-27c, so 30c retail.'),
+  raw('lumber', 'pine board', 'each', 15, 'hardware', ['wood'], 'aldrich1893', 'White pine boards, 1-inch, common, not planed, per 1,000 feet, date-checked: Jan 1878 $9.50, Jan 1880 $12.50, Jan 1883 $13.00, Jul 1885 $11.60 = 0.95-1.3c per board foot. A pine board here means a 1in x 12in x 12ft board, i.e. 12 board feet.', undefined, 'pine boards'),
+  raw('charcoal', 'charcoal', 'bushel', 12, 'hardware', ['metal'], 'estimated', 'UNSOURCED. Charcoal was usually burned locally and bartered rather than catalogued, so it appears in neither the mail-order books nor the wholesale tables.'),
 ]
 
 // --- equipment -------------------------------------------------------------
@@ -120,16 +120,16 @@ const equip = (
 }
 
 export const EQUIPMENT: PricedItem[] = [
-  equip('oven', 'cast-iron cook stove', 1800, 'sturdy', ['baking'], 'Six lids, a firebox and a great deal of heat. Everything baked comes out of this.', 'estimated', 'Period catalogue stoves ran roughly $15-25. Needs a real catalogue figure.'),
-  equip('mill', 'hand gristmill', 800, 'sturdy', ['milling'], 'Turns wheat into flour, one stiff armful at a time.', 'estimated'),
-  equip('sewingmachine', 'sewing machine', 2800, 'complex', ['sewing'], 'A treadle machine in a walnut cabinet. Does in an hour what a needle does in a day.', 'estimated', 'Singer machines ran roughly $25-40 in the 1880s; catalogue houses undercut them.'),
-  equip('forge', 'forge and bellows', 1400, 'sturdy', ['smithing'], 'Brick, charcoal and a bellows that wheezes like an old dog.', 'estimated'),
-  equip('anvil', 'anvil', 900, 'sturdy', ['smithing'], 'A hundredweight of iron that will outlive everyone in this town.', 'estimated'),
-  equip('churn', 'butter churn', 300, 'sturdy', ['dairy'], 'A barrel, a paddle and a good deal of patience.', 'estimated'),
-  equip('kettle', 'soap kettle', 400, 'sturdy', ['tallow'], 'A great iron pot for boiling things you would not wish to smell.', 'estimated'),
-  equip('moulds', 'candle moulds', 200, 'standard', ['tallow'], 'Tin tubes in a frame. Twelve candles at a go.', 'estimated'),
-  equip('bench', 'workbench and hand tools', 600, 'standard', ['wood'], 'A vice, a plane, a saw and somewhere to lean on.', 'estimated'),
-  equip('loom', 'hand loom', 2200, 'complex', ['cloth'], 'Takes up half the back room and most of your afternoon.', 'estimated'),
+  equip('oven', 'cast-iron cook stove', 1800, 'sturdy', ['baking'], 'Six lids, a firebox and a great deal of heat. Everything baked comes out of this.', 'sears1897', 'Star Sunshine wood cook stoves $12.60-$16.68, but "prices named do not include Pipe or Stove Utensils" and a set of No. 8 stove furniture is $3.50. A mid-grade stove complete is $16-20 at Sears 1897, and 1880s California would sit at or above that.'),
+  equip('mill', 'hand gristmill', 500, 'sturdy', ['milling'], 'Turns wheat into flour, one stiff armful at a time.', 'sears1897', '"Our $3.65 Grist Mill ... everything that is ground at a custom mill, except fine bolted family flour." Sears is a floor, so about $5.00 at an 1880s California hardware store. The old $8.00 was over twice the only sourced figure.'),
+  equip('sewingmachine', 'sewing machine', 2800, 'complex', ['sewing'], 'A treadle machine in a walnut cabinet. Does in an hour what a needle does in a day.', 'sears1897', '#91015 Automatic Drop Desk Cabinet Minnesota at $27.45 delivered; cheaper New Queen machines at $19.50 and $22.50. Sears own comparison: "A machine as good as a Minnesota with the cheapest kind of cabinet would cost at retail AT LEAST $45.00."'),
+  equip('forge', 'forge and bellows', 1400, 'sturdy', ['smithing'], 'Brick, charcoal and a bellows that wheezes like an old dog.', 'sears1897', 'Two independent anchors converging on ~$14: Sears 1897 blower forges #11606 $14.33 and #11608 $13.50; Sargent 1874 blacksmiths bellows alone at $8.00 (20in) to $17.00 (36in).'),
+  equip('anvil', 'anvil', 1050, 'sturdy', ['smithing'], 'A hundredweight of iron that will outlive everyone in this town.', 'sears1897', '#11626 Peter Wright wrought iron with steel face, sold by the pound: 85-500 lb at 10.5c/lb. The blurb says a hundredweight, so 100 lb x 10.5c = $10.50. (Cast-iron anvils, which Sears declines to guarantee, ran $4.90-$5.55.)'),
+  equip('churn', 'butter churn', 300, 'sturdy', ['dairy'], 'A barrel, a paddle and a good deal of patience.', 'sears1897', 'Star Barrel Churn #16936, taking 2 to 7 gallons of cream, $3.40. A one-cow household churn is the bottom of that range.'),
+  equip('kettle', 'soap kettle', 200, 'sturdy', ['tallow'], 'A great iron pot for boiling things you would not wish to smell.', 'sears1897', '#16128 sugar or wash kettles with bails: 21.5 gal, 52 lb, $2.00. A soap kettle is a ~20-gallon article. The old $4.00 was about double.'),
+  equip('moulds', 'candle moulds', 75, 'standard', ['tallow'], 'Tin tubes in a frame. Twelve candles at a go.', 'estimated', 'WEAK DERIVATION, not a citation. Absent from Sears 1897 (home candle-dipping was commercially dead by then and Sears sells finished candles instead), from Wards 1878 (dry goods only) and from Sargent 1874 (moulds are tinware, not hardware). A 12-tube tin mould is broadly the class of Sears #16840 wash boilers at 75-93c.'),
+  equip('bench', 'workbench and hand tools', 600, 'standard', ['wood'], 'A vice, a plane, a saw and somewhere to lean on.', 'sears1897', 'Built from named items: bench vise $1.00, 26in hand saw 55c, jack plane 40c, smooth plane 36c, nail-holding hammer 75c, bit brace ~30c. Tools alone about $3.35, plus the bench, chisels and a square.'),
+  equip('loom', 'hand loom', 2200, 'complex', ['cloth'], 'Takes up half the back room and most of your afternoon.', 'estimated', 'UNSOURCED, and possibly anachronistic as a retail good: hand looms were not a normal catalogue article in the 1880s and the first catalogued American one post-dates the setting. See docs/price-research.md 3.'),
 ]
 
 // --- finished goods --------------------------------------------------------
@@ -243,9 +243,12 @@ export const RECIPES: RecipeDef[] = [
     output: { item: 'quilt', qty: 1 } },
 
   // tallow
+  // One pound of tallow yields about a dozen candles, not two: the trade
+  // managed 8 to the pound (Sears sells "Star Candles, 8 to the lb"), and the
+  // old recipe was producing roughly three times the historical yield of fat.
   { id: 'r_candles', name: 'candles', book: 'tallow', hours: 2, equipment: ['kettle', 'moulds'],
     inputs: [{ item: 'tallow', qty: 1 }, { item: 'wick', qty: 2 }],
-    output: { item: 'candles', qty: 2 } },
+    output: { item: 'candles', qty: 1 } },
   { id: 'r_soap', name: 'soap', book: 'tallow', hours: 3, equipment: ['kettle'],
     inputs: [{ item: 'tallow', qty: 2 }, { item: 'lye', qty: 1 }],
     output: { item: 'soap', qty: 8 } },
