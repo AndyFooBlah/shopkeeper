@@ -82,9 +82,19 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   },
 }
 
-/** Day numbers are 1-based. Rent falls due on the first day of each month. */
+/**
+ * Day numbers are 1-based. Rent falls due on the first day of every month,
+ * INCLUDING day one.
+ *
+ * Charging from day one matters more than it looks. The month-1 verdict lands
+ * at the end of day 20, so if the first rent were not due until day 21 a
+ * player could trade nothing at all for a month, still hold exactly $500 and
+ * pass the aunt's test - reintroducing the reward-for-inaction the net-worth
+ * rule exists to remove. It is also the truer lesson: the fixed cost starts
+ * the moment you take the keys.
+ */
 export function isRentDay(day: number): boolean {
-  return day > 1 && (day - 1) % DAYS_PER_MONTH === 0
+  return day >= 1 && (day - 1) % DAYS_PER_MONTH === 0
 }
 
 export function monthOf(day: number): number {

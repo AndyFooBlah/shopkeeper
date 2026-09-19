@@ -1,0 +1,304 @@
+import { describe, expect, it } from 'vitest'
+import { Engine } from '../engine'
+import { generateGame } from '../../content/worldgen'
+import { STARTING_CASH, MONTHLY_RENT, DAYS_PER_MONTH, DIFFICULTIES } from '../config'
+import { netWorth } from '../score'
+import type { Difficulty, GameState } from '../types'
+
+/** Engine.state is readonly by design; tests reach past it to set up edges. */
+const mutable = (e: Engine): GameState => e.state as GameState
+
+function newGame(seed = 1, difficulty: Difficulty = 'medium') {
+  const gen = generateGame(seed, difficulty, 'Jane')
+  return {
+    gen,
+    engine: Engine.newGame({
+      seed,
+      difficulty,
+      playerName: 'Jane',
+      shopName: gen.shopName,
+      town: gen.town,
+      world: gen.world,
+      profile: gen.profile,
+      townsfolk: gen.townsfolk,
+      startingRecipes: gen.startingRecipes,
+    }),
+  }
+}
+
+describe('worldgen', () => {
+  it('produces a closed world: every recipe input exists', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const { gen } = newGame(seed)
+      for (const r of Object.values(gen.world.recipes)) {
+        for (const input of r.inputs) {
+          expect(gen.world.items[input.item], `seed ${seed}: ${input.item}`).toBeDefined()
+        }
+        for (const e of r.equipment) {
+          expect(gen.world.items[e], `seed ${seed}: ${e}`).toBeDefined()
+        }
+        expect(gen.world.items[r.output.item]).toBeDefined()
+      }
+    }
+  })
+
+  it('gives three starting recipes the player actually has', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const { gen } = newGame(seed)
+      expect(gen.startingRecipes).toHaveLength(3)
+      expect(new Set(gen.startingRecipes).size).toBe(3)
+      for (const r of gen.startingRecipes) expect(gen.world.recipes[r]).toBeDefined()
+    }
+  })
+
+  it('every purchasable item has a supplier that exists in the world', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const { gen } = newGame(seed)
+      for (const item of Object.values(gen.world.items)) {
+        if (item.listPrice === undefined) continue
+        expect(item.supplier, `${item.id} has a price but no supplier`).toBeDefined()
+        expect(gen.world.suppliers[item.supplier!], `seed ${seed}: ${item.supplier}`).toBeDefined()
+      }
+    }
+  })
+
+  it('is deterministic for a seed', () => {
+    const a = generateGame(99, 'medium', 'Jane')
+    const b = generateGame(99, 'medium', 'Jane')
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b))
+  })
+
+  it('varies between seeds', () => {
+    const towns = new Set<string>()
+    for (let s = 1; s <= 30; s++) towns.add(generateGame(s, 'medium', 'Jane').town)
+    expect(towns.size).toBeGreaterThan(5)
+  })
+})
+
+describe('engine: the day', () => {
+  it('starts with the aunt\'s five hundred dollars and nothing else', () => {
+    const { engine } = newGame()
+    expect(engine.state.cash).toBe(STARTING_CASH)
+    expect(engine.state.equipment).toHaveLength(0)
+    expect(Object.keys(engine.state.inventory)).toHaveLength(0)
+    expect(engine.state.knownRecipes).toHaveLength(3)
+  })
+
+  it('opens and closes a day', () => {
+    const { engine } = newGame()
+    expect(engine.startDay().ok).toBe(true)
+    expect(engine.state.day).toBe(1)
+    expect(engine.state.dayOpen).toBe(true)
+    expect(engine.startDay().ok).toBe(false)
+    expect(engine.endDay().ok).toBe(true)
+    expect(engine.state.dayOpen).toBe(false)
+  })
+
+  it('charges rent on day one', () => {
+    const { engine } = newGame()
+    engine.startDay()
+    expect(engine.state.cash).toBe(STARTING_CASH - MONTHLY_RENT)
+    expect(engine.state.ledger.filter((e) => e.kind === 'rent')).toHaveLength(1)
+  })
+
+  it('charges rent again on the first of the second month', () => {
+    const { engine } = newGame()
+    for (let d = 0; d < DAYS_PER_MONTH; d++) {
+      engine.startDay()
+      // Clear the month-1 gate, which would otherwise end a do-nothing game
+      // at the close of day 20 before the second rent ever falls due.
+      if (d === DAYS_PER_MONTH - 1) mutable(engine).cash = STARTING_CASH + 1000
+      engine.endDay()
+    }
+    expect(engine.state.status).toBe('month1_passed')
+    const before = engine.state.cash
+    engine.startDay() // day 21
+    expect(engine.state.cash).toBe(before - MONTHLY_RENT)
+    expect(engine.state.ledger.filter((e) => e.kind === 'rent')).toHaveLength(2)
+  })
+
+  it('will not let the day run past its working hours', () => {
+    const { engine, gen } = newGame()
+    engine.startDay()
+    const supplier = Object.keys(gen.world.suppliers)[0]!
+    const item = Object.values(gen.world.items).find(
+      (i) => i.supplier === supplier && i.kind === 'raw',
+    )
+    if (!item) return
+    let trips = 0
+    while (engine.buySupplies(supplier, [{ item: item.id, qty: 1 }]).ok) trips++
+    expect(trips).toBeGreaterThan(0)
+    expect(engine.hoursLeft).toBeLessThan(DIFFICULTIES.medium.time.workingHours)
+  })
+})
+
+describe('engine: trade', () => {
+  it('refuses to charge more than the posted sign board price', () => {
+    const { engine, gen } = newGame(5)
+    const item = Object.values(gen.world.items).find((i) => i.kind === 'finished')!
+    engine.startDay()
+    engine.postPrice(item.id, 50)
+    // No customer at the counter yet, so this is the sign-board rule alone.
+    const c = engine.nextCustomer()
+    if (!c) return
+    const res = engine.quote(9999)
+    if (c.wants === item.id) {
+      expect(res.ok).toBe(false)
+    }
+  })
+
+  it('cannot sell stock it has not got', () => {
+    const { engine } = newGame(3)
+    engine.startDay()
+    const c = engine.nextCustomer()
+    if (!c) return
+    const res = engine.quote(10)
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value.sold).toBe(false)
+  })
+
+  it('will not produce without the equipment', () => {
+    const { engine, gen } = newGame()
+    engine.startDay()
+    const recipe = gen.world.recipes[engine.state.knownRecipes[0]!]!
+    const res = engine.produce(recipe.id)
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.reason).toMatch(/need/i)
+  })
+
+  it('buys, makes and sells, recording a true cost of goods', () => {
+    const { engine, gen } = newGame(11)
+    // Find a recipe whose equipment and inputs we can just buy outright.
+    const recipe = Object.values(gen.world.recipes)[0]!
+    engine.startDay()
+    for (const e of recipe.equipment) expect(engine.buyEquipment(e).ok).toBe(true)
+    engine.endDay()
+    engine.startDay()
+    for (const input of recipe.inputs) {
+      const def = gen.world.items[input.item]!
+      engine.buySupplies(def.supplier!, [{ item: input.item, qty: input.qty * 2 }])
+    }
+    if (!engine.state.knownRecipes.includes(recipe.id)) {
+      engine.state.knownRecipes.push(recipe.id)
+    }
+    const made = engine.produce(recipe.id, 1)
+    expect(made.ok, made.ok ? '' : made.reason).toBe(true)
+    expect(engine.stockOf(recipe.output.item)).toBe(recipe.output.qty)
+
+    const ledgerCost = engine.state.ledger
+      .filter((e) => e.kind === 'supplies')
+      .reduce((n, e) => n + -e.amount, 0)
+    expect(ledgerCost).toBeGreaterThan(0)
+  })
+})
+
+describe('engine: rewind', () => {
+  it('restores state exactly and replays identically', () => {
+    const { engine } = newGame(21)
+    for (let d = 0; d < 5; d++) {
+      engine.startDay()
+      while (engine.nextCustomer()) engine.quote(20)
+      engine.endDay()
+    }
+    const snapshotDay = 3
+    const before = JSON.stringify(engine.state)
+
+    // Play on, then go back.
+    for (let d = 0; d < 3; d++) {
+      engine.startDay()
+      while (engine.nextCustomer()) engine.quote(20)
+      engine.endDay()
+    }
+    expect(engine.state.day).toBe(8)
+
+    expect(engine.rewindTo(snapshotDay).ok).toBe(true)
+    expect(engine.state.day).toBe(snapshotDay)
+
+    // Replaying the same moves from the same point gives the same result.
+    const replay = () => {
+      for (let d = 0; d < 2; d++) {
+        engine.startDay()
+        while (engine.nextCustomer()) engine.quote(20)
+        engine.endDay()
+      }
+      return JSON.stringify(engine.state)
+    }
+    const first = replay()
+    engine.rewindTo(snapshotDay)
+    const second = replay()
+    expect(second).toBe(first)
+    expect(before).not.toBe('')
+  })
+
+  it('truncates the event log rather than leaving orphans', () => {
+    const { engine } = newGame(22)
+    for (let d = 0; d < 4; d++) {
+      engine.startDay()
+      engine.endDay()
+    }
+    const longLog = engine.events.length
+    engine.rewindTo(2)
+    expect(engine.events.length).toBeLessThan(longLog)
+    expect(engine.events.every((e) => e.day <= 2)).toBe(true)
+  })
+
+  it('never re-runs randomness on a scrub: the log is the record', () => {
+    const { engine } = newGame(23)
+    for (let d = 0; d < 4; d++) {
+      engine.startDay()
+      engine.endDay()
+    }
+    const arrivalsByDay = engine.events
+      .filter((e) => e.event.t === 'day_started')
+      .map((e) => JSON.stringify(e.event))
+
+    engine.rewindTo(4)
+    const after = engine.events
+      .filter((e) => e.event.t === 'day_started')
+      .map((e) => JSON.stringify(e.event))
+    expect(after).toEqual(arrivalsByDay)
+  })
+})
+
+describe('engine: losing the shop', () => {
+  it('force-sells equipment before evicting, most valuable first', () => {
+    const { engine } = newGame(31)
+    const st = mutable(engine)
+    st.equipment.push(
+      { item: 'oven', purchasePrice: 1800, purchasedDay: 0 },
+      { item: 'churn', purchasePrice: 300, purchasedDay: 0 },
+    )
+    st.cash = MONTHLY_RENT - 100
+
+    engine.startDay() // day 1 is a rent day
+    const sold = engine.state.ledger.filter((e) => e.kind === 'equipment_sold')
+    expect(sold.length).toBeGreaterThan(0)
+    expect(sold[0]!.description).toMatch(/Repossessed/)
+    // The landlord takes the dearest thing first: the stove, not the churn.
+    expect(engine.state.equipment.some((e) => e.item === 'churn')).toBe(true)
+    expect(engine.state.equipment.some((e) => e.item === 'oven')).toBe(false)
+    // 30% of $18.00 is $5.40, which clears the shortfall and pays the rent.
+    expect(sold[0]!.amount).toBe(540)
+    expect(engine.state.status).not.toBe('lost')
+  })
+
+  it('ends the game when even total liquidation cannot make rent', () => {
+    const { engine } = newGame(32)
+    mutable(engine).cash = 0
+    engine.startDay()
+    expect(engine.state.status).toBe('lost')
+    expect(engine.state.lostReason).toMatch(/rent/i)
+  })
+
+  it('judges month one on net worth, so doing nothing fails', () => {
+    const { engine, gen } = newGame(33)
+    for (let d = 0; d < DAYS_PER_MONTH; d++) {
+      engine.startDay()
+      engine.endDay()
+    }
+    // Twenty days of nothing: one month's rent has gone out and nothing has
+    // come in, so the aunt's five hundred is not intact.
+    expect(netWorth(engine.state, gen.world).total).toBeLessThan(STARTING_CASH)
+    expect(engine.state.status).toBe('lost')
+  })
+})

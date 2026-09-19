@@ -277,7 +277,9 @@ A charts screen shows income, expenditure and balance over time. These are not c
 
 ### 11.1 Rent — every month
 
-**Rent falls due on the first of every month, and missing it ends the game.** This is the one hard constraint and it never relaxes.
+**Rent falls due on the first of every month — day one included — and missing it ends the game.** This is the one hard constraint and it never relaxes.
+
+> Charging from day one matters more than it looks, and testing caught it. The month-1 verdict lands at the close of day 20. If the first rent were not due until day 21, a player could trade nothing at all for a month, still hold exactly $500, and pass the aunt's test — reintroducing the reward-for-inaction that the net-worth rule exists to remove. It is also the truer lesson: the fixed cost starts the moment you take the keys.
 
 If cash on the first is short of the $30, the player is not evicted outright: the landlord **repossesses and sells equipment at 30% falling to 20%** (§6.6) until the rent is covered. Only if total liquidation still cannot cover it are they turned out.
 
