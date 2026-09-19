@@ -381,3 +381,63 @@ sfmarket    San Francisco produce market quotations, 1879 and 1884
               https://archive.org/details/sim_american-bee-journal_1884-11-19_20_47
             Actual California figures. Used for honey and beeswax.
 ```
+
+---
+
+## 6. Second pass: California newspapers (Chronicling America, 1878–1885)
+
+A separate pass read the *Sacramento Daily Record-Union* and *Daily Los Angeles
+Herald* directly, from ALTO OCR. **Where a California figure exists it now wins
+in `pool.ts`**, because the catalogue and Aldrich sources are proxies and
+California was not a cheap place.
+
+**Route that works** (worth recording — the obvious ones are dead):
+- Search: `https://www.loc.gov/collections/chronicling-america/?q=…&dates=1878/1885&fa=location_state:california&dl=page&fo=json`
+- Full OCR: the **ALTO XML on `tile.loc.gov/storage-services`**.
+- The old `chroniclingamerica.loc.gov/search/pages/results/` JSON API is retired (308 → 404), `www.loc.gov/resource/…?st=text` is Cloudflare-blocked, and `tile.loc.gov/text-services/word-coordinates-service` strips digits and `$`, which makes it useless for prices.
+
+### Applied to the pool
+
+| item | change | evidence |
+|---|---|---|
+| `lumber` | 15c → **16c**, board redefined as 8ft | Record-Union standing lumber column: retail rough pine **$20/M ft** (9 Oct 1880), **$21/M ft** (3 Sep 1881) ≈ 2c/board foot, against Aldrich's eastern wholesale 0.95–1.3c |
+| `wool` | estimated → **sourced at 22c** | Christy & Wise (SF) circular, 3 Apr 1878: Southern 12-month clip, free of burr and seed, **22–23c**; burry grades 12–16c. 1880 peak 30–32c; 1883 slump 12–19c |
+| `tallow`, `salt`, `iron`, `beeswax`, `honey`, `oven`, `sewingmachine` | re-cited | California figures corroborating what was already in place. The stove is bracketed by L. L. Lewis & Co., Sacramento, 1 Jan 1880: *"they sell stoves from $10 to $200"* |
+
+### Deliberately not applied
+
+**`charcoal` stays at 12c and stays `estimated`.** The only hard figure found is
+a *wage*, not a price: a standing Sacramento employment advertisement of March
+1885 offering *"a man to burn charcoal, 12 cents per sack"*. That matches the
+placeholder exactly, which makes it a **trap rather than a citation** — retail
+has to be a multiple of what you pay the burner. Left visibly wrong rather than
+moved on a guess.
+
+### Null results, so nobody searches again
+
+- **`anvil` — not found.** Confirmed across ~105 pages from six query
+  formulations (`anvils`, `anvil`, `"anvils and vises"`, `"blacksmith tools"`,
+  `"blacksmith outfit"`, `"portable forge"`). 298 hits for `anvils`, **zero**
+  with a price anywhere near the word — anvils appear only in store inventory
+  lists. The one wide-window match was a concert review: Verdi's *Anvil Chorus*
+  performed "with the accompaniment of twenty-seven anvils and ten pieces of
+  artillery" (*Daily LA Herald*, 29 May 1878). The Sears 1897 per-pound table
+  stands as the citation.
+- **`forge` and bellows — not found.** `"forge and bellows"`, `"anvil and
+  bellows"` and `"bellows anvil"` all return zero hits for California 1878–85.
+  Sargent 1874 and Sears 1897 stand.
+- **`nail rod` — not found.** Exactly one hit in the whole corpus, a railway
+  freight manifest with no price. It was not a quoted retail line.
+- **`lye`, candle moulds, butter churn, soap kettle — not found.** `"candle
+  moulds"` and `"candle mould"` return **zero** hits for California in the
+  period.
+- **Sewing machines were never advertised with a price** in 1880s California —
+  they sold on testimonials and agency names. The useful substitute is the Los
+  Angeles County delinquent tax lists of Jan–Feb 1882, which itemise *assessed*
+  household machines at $5, $10, $20 and $25.
+
+**CDNC (cdnc.ucr.edu) was not read.** It sits behind an interactive Cloudflare
+human-verification checkbox. The *Pacific Rural Press* it carries ran implement
+and hardware price lists that the Herald and Record-Union did not, so it is
+still the best remaining door for the anvil, forge and charcoal rows — but it
+needs a person to clear the checkbox first.
