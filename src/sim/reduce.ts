@@ -4,6 +4,7 @@ import { addLot, makeLot, removeLots } from './inventory'
 import type { LedgerKind } from './types'
 import type { Minor } from './money'
 import { DIFFICULTIES } from './config'
+import { bareNoun, describeQty } from './naming'
 
 /**
  * Apply one event to the state, IN PLACE.
@@ -139,7 +140,7 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
       earn(
         state,
         'sale',
-        `Sold ${ev.qty} ${itemName(world, ev.item, ev.qty)}`,
+        `Sold ${itemQty(world, ev.item, ev.qty)}`,
         revenue,
         ev.cogs,
       )
@@ -221,7 +222,7 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
       for (const line of ev.lines) {
         total += line.cost
         removeLots(state, line.item, line.qty)
-        parts.push(`${line.qty} ${itemName(world, line.item, line.qty)}`)
+        parts.push(itemQty(world, line.item, line.qty))
       }
       if (total > 0) {
         // Spoilage is a loss of goods, not of cash; recorded at zero so the
@@ -269,7 +270,13 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
 function itemName(world: World, item: string, qty = 1): string {
   const def = world.items[item]
   if (!def) return item
-  return qty === 1 ? def.name : (def.plural ?? `${def.name}s`)
+  return qty === 1 ? def.name : bareNoun(def)
+}
+
+/** "11 lb of dried beans", for ledger lines that carry a quantity. */
+function itemQty(world: World, item: string, qty: number): string {
+  const def = world.items[item]
+  return def ? describeQty(def, qty) : `${qty} ${item}`
 }
 
 function clamp(v: number, lo: number, hi: number): number {

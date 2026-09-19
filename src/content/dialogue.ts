@@ -1,6 +1,9 @@
 import { Rng } from '../sim/rng'
 import { format, formatColloquial, type Minor } from '../sim/money'
 import type { ItemDef } from '../sim/types'
+import { bareNoun, describeQty } from '../sim/naming'
+
+export { bareNoun, describeQty }
 
 /**
  * Scripted lines for over-the-counter trade.
@@ -59,35 +62,6 @@ const PART_BASKET = [
 export interface ExchangeLine {
   who: 'customer' | 'shopkeeper'
   text: string
-}
-
-/** Units that read the same in the plural. */
-const INVARIANT_UNITS = new Set(['lb', 'oz', 'dozen', 'sq ft', 'each'])
-
-function unitPlural(unit: string, qty: number): string {
-  if (qty === 1 || INVARIANT_UNITS.has(unit)) return unit
-  return `${unit}s`
-}
-
-/**
- * How a customer asks for a quantity of something.
- *
- * Goods sold by the piece pluralise ("two apple pies"); goods sold by weight
- * or length do not, and take their unit instead ("two pounds of coffee").
- * Without this, mass nouns come out as "dried beanss" and "milled flours".
- */
-export function describeQty(item: ItemDef, qty: number): string {
-  if (item.unit === 'each') {
-    const noun = qty === 1 ? item.name : (item.plural ?? `${item.name}s`)
-    return `${qty} ${noun}`
-  }
-  return `${qty} ${unitPlural(item.unit, qty)} of ${item.name}`
-}
-
-/** The bare noun, for "have you any ___?". */
-export function bareNoun(item: ItemDef): string {
-  if (item.unit !== 'each') return item.name
-  return item.plural ?? `${item.name}s`
 }
 
 function fill(template: string, qty: number, item: ItemDef): string {

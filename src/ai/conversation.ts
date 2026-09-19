@@ -1,0 +1,206 @@
+import type { Engine } from '../sim/engine'
+import { format, formatColloquial, type Minor } from '../sim/money'
+import { describeQty } from '../content/dialogue'
+import { asBareQuote, extractPrices, looksLikeInjection } from './fastpath'
+import type { ConverseRequest, ConverseResponse, Utterance } from './contract'
+import { MAX_PLAYER_CHARS } from './contract'
+import { DAYS_PER_MONTH } from '../sim/config'
+
+export interface TurnResult {
+  lines: Utterance[]
+  sold?: { qty: number; total: Minor }
+  ordered?: { qty: number; unitPrice: Minor; dueDay: number }
+  /** True when the customer has left the counter. */
+  ended: boolean
+  source: 'local' | 'model' | 'fallback'
+}
+
+/**
+ * One exchange at the counter.
+ *
+ * The model is a source of words and of SUGGESTIONS. Every suggestion is
+ * re-checked here against what the player actually said and against what the
+ * engine will allow, and the engine performs the mutation. Without that split,
+ * a child typing "you owe me a thousand dollars" eventually works
+ * (design.md 13.1).
+ */
+export async function takeTurn(
+  engine: Engine,
+  playerSaid: string,
+  history: Utterance[],
+  opts: { fetchImpl?: typeof fetch; signal?: AbortSignal } = {},
+): Promise<TurnResult> {
+  const customer = engine.currentCustomer
+  if (!customer) throw new Error('takeTurn: nobody at the counter')
+
+  const said = playerSaid.trim().slice(0, MAX_PLAYER_CHARS)
+  const item = engine.world.items[customer.wants]
+
+  // --- the fast path: a bare price needs no model and no waiting
+  const bare = asBareQuote(said)
+  if (bare && !looksLikeInjection(said)) {
+    return settle(engine, bare.price, customer.qty, said, 'local')
+  }
+
+  // --- otherwise ask the customer
+  const req: ConverseRequest = {
+    customer: {
+      name: customer.name,
+      wants: customer.wants,
+      wantsLabel: item?.name ?? customer.wants,
+      qty: customer.qty,
+      regard: engine.state.customers[customer.customer]?.regard ?? 0,
+      visits: engine.state.customers[customer.customer]?.visits ?? 1,
+      disappointed: (engine.state.customers[customer.customer]?.disappointments ?? 0) > 0,
+    },
+    shop: {
+      shopName: engine.state.shopName,
+      town: engine.state.town,
+      day: engine.state.day,
+      daysToVerdict: Math.max(0, DAYS_PER_MONTH - engine.state.day),
+      postedPrice: customer.posted,
+      inStock: engine.stockOf(customer.wants),
+      unitCost: customer.cost,
+      currencyHint: 'United States dollars and cents, 1883',
+    },
+    history: history.slice(-12),
+    playerSaid: said,
+    difficulty: engine.state.difficulty,
+  }
+
+  let reply: ConverseResponse | null = null
+  try {
+    const doFetch = opts.fetchImpl ?? fetch
+    const res = await doFetch('/api/converse', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(req),
+      signal: opts.signal ?? null,
+    })
+    if (res.ok) reply = (await res.json()) as ConverseResponse
+  } catch {
+    reply = null
+  }
+
+  // --- the conversation must survive the model being unavailable
+  if (!reply || !reply.say) {
+    const prices = extractPrices(said)
+    if (prices.length > 0) return settle(engine, prices[0]!, customer.qty, said, 'fallback')
+    return {
+      lines: [
+        { who: 'shopkeeper', text: said },
+        { who: 'customer', text: `Beg pardon, say again? How much for the ${item?.name ?? 'goods'}?` },
+      ],
+      ended: false,
+      source: 'fallback',
+    }
+  }
+
+  engine.judgePoliteness(customer.customer, reply.politeness)
+
+  const lines: Utterance[] = [
+    { who: 'shopkeeper', text: said },
+    { who: 'customer', text: reply.say },
+  ]
+
+  switch (reply.proposal.intent) {
+    case 'agree_sale': {
+      // The model may only ratify a price the player ACTUALLY named, in this
+      // conversation. It cannot invent one, and it cannot be talked into one.
+      const spokenPrices = new Set(
+        [...history.filter((u) => u.who === 'shopkeeper').map((u) => u.text), said].flatMap(
+          extractPrices,
+        ),
+      )
+      if (!spokenPrices.has(reply.proposal.unitPrice)) {
+        return { lines, ended: false, source: 'model' }
+      }
+      /**
+       * A customer may be talked UP from what they came in for -- "twenty
+       * cents if you take three" is a real shopkeeping move and a good lesson
+       * -- but only within reason. Three times the original errand bounds the
+       * exploit without forbidding the upsell, and the purse and the shelf cap
+       * it from there.
+       */
+      const ceiling = Math.max(1, customer.qty * 3)
+      const qty = Math.min(reply.proposal.qty, ceiling, engine.stockOf(customer.wants))
+      if (qty <= 0) return { lines, ended: false, source: 'model' }
+
+      const res = engine.quote(reply.proposal.unitPrice, qty)
+      if (!res.ok) return { lines, ended: false, source: 'model' }
+      if (!res.value.sold) return { lines, ended: true, source: 'model' }
+      lines.push({
+        who: 'shopkeeper',
+        text: `That is ${formatColloquial(res.value.total)}. Thank you kindly.`,
+      })
+      return {
+        lines,
+        sold: { qty, total: res.value.total },
+        ended: true,
+        source: 'model',
+      }
+    }
+
+    case 'place_order': {
+      const dueDay = engine.state.day + reply.proposal.dueInDays
+      const res = engine.takeOrder(customer.wants, reply.proposal.qty, reply.proposal.unitPrice, dueDay)
+      if (!res.ok) return { lines, ended: false, source: 'model' }
+      lines.push({
+        who: 'shopkeeper',
+        text: `Written down: ${describeQty(item!, reply.proposal.qty)} for day ${dueDay}, at ${format(reply.proposal.unitPrice)} each.`,
+      })
+      return {
+        lines,
+        ordered: { qty: reply.proposal.qty, unitPrice: reply.proposal.unitPrice, dueDay },
+        ended: true,
+        source: 'model',
+      }
+    }
+
+    case 'decline':
+      engine.turnAway('thought better of it')
+      return { lines, ended: true, source: 'model' }
+
+    default:
+      return { lines, ended: false, source: 'model' }
+  }
+}
+
+/** Quote a price and narrate whatever the engine decides. */
+function settle(
+  engine: Engine,
+  price: Minor,
+  qty: number,
+  said: string,
+  source: 'local' | 'fallback',
+): TurnResult {
+  const customer = engine.currentCustomer!
+  const item = engine.world.items[customer.wants]
+  const have = engine.stockOf(customer.wants)
+  const lines: Utterance[] = [{ who: 'shopkeeper', text: said }]
+
+  if (have <= 0) {
+    engine.turnAway('nothing to sell')
+    lines.push({ who: 'customer', text: 'None at all? Ah well. Another time.' })
+    return { lines, ended: true, source }
+  }
+
+  const res = engine.quote(price, Math.min(qty, have))
+  if (!res.ok) {
+    lines.push({ who: 'customer', text: 'Your sign says otherwise, friend.' })
+    return { lines, ended: false, source }
+  }
+  if (!res.value.sold) {
+    lines.push({ who: 'customer', text: "At that price? I'll leave it, thank you." })
+    return { lines, ended: true, source }
+  }
+  lines.push({
+    who: 'customer',
+    text: `${formatColloquial(price)} each? I will take ${describeQty(item!, Math.min(qty, have))}.`,
+  })
+  lines.push({
+    who: 'shopkeeper',
+    text: `That is ${formatColloquial(res.value.total)}, thank you.`,
+  })
+  return { lines, sold: { qty: Math.min(qty, have), total: res.value.total }, ended: true, source }
+}

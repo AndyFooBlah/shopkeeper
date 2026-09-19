@@ -1,16 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Engine } from '../../sim/engine'
-import { format, parsePrice } from '../../sim/money'
+import { format } from '../../sim/money'
 import { describeQty } from '../../content/dialogue'
+import { takeTurn } from '../../ai/conversation'
+import type { Utterance } from '../../ai/contract'
 
 /** The front counter: the customers who actually want a word. */
 export function Counter({ engine, onChange }: { engine: Engine; onChange: () => void }) {
-  const [quote, setQuote] = useState('')
-  const [reply, setReply] = useState<string | null>(null)
+  const [said, setSaid] = useState('')
+  const [history, setHistory] = useState<Utterance[]>([])
+  const [thinking, setThinking] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
   const c = engine.currentCustomer
+  const customerId = c?.customer ?? null
+  const lastCustomer = useRef<string | null>(null)
+
+  // A new person at the counter is a new conversation.
+  useEffect(() => {
+    if (customerId !== lastCustomer.current) {
+      lastCustomer.current = customerId
+      setHistory([])
+      setNote(null)
+      setSaid('')
+    }
+  }, [customerId])
 
   if (!engine.state.dayOpen) {
-    return <section className="panel counter"><p className="empty">The shop is shut.</p></section>
+    return (
+      <section className="panel counter">
+        <p className="empty">The shop is shut.</p>
+      </section>
+    )
   }
 
   if (!c) {
@@ -22,7 +42,6 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
           className="btn"
           onClick={() => {
             engine.nextCustomer()
-            setReply(null)
             onChange()
           }}
         >
@@ -35,27 +54,49 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
   const item = engine.world.items[c.wants]
   const have = engine.stockOf(c.wants)
 
-  const send = () => {
-    const price = parsePrice(quote)
-    if (price === null) {
-      setReply('Say a price, like 25c or $1.50.')
-      return
+  const speak = async (text: string) => {
+    const trimmed = text.trim()
+    if (!trimmed || thinking) return
+    // The player's own words go up immediately. Nobody waits to see what they
+    // just said, and there is never a spinner where the conversation was.
+    setHistory((h) => [...h, { who: 'shopkeeper', text: trimmed }])
+    setSaid('')
+    setThinking(true)
+    try {
+      const turn = await takeTurn(engine, trimmed, history)
+      setHistory((h) => [
+        // takeTurn echoes the player's line; we have already shown it.
+        ...h,
+        ...turn.lines.filter((l, i) => !(i === 0 && l.who === 'shopkeeper')),
+      ])
+      if (turn.sold) setNote(`${format(turn.sold.total)} into the drawer.`)
+      else if (turn.ordered) setNote('Written into the order book.')
+      else if (turn.ended) setNote('They went on their way.')
+      else setNote(null)
+    } finally {
+      setThinking(false)
+      onChange()
     }
-    const res = engine.quote(price, Math.min(c.qty, Math.max(have, 1)))
-    if (!res.ok) setReply(res.reason)
-    else if (res.value.sold) setReply(`Sold. ${format(res.value.total)} into the drawer.`)
-    else setReply('They thought better of it and left.')
-    setQuote('')
-    onChange()
   }
+
+  const opening = `Good day. Have you ${item ? describeQty(item, c.qty) : c.wants}?`
 
   return (
     <section className="panel counter counter-busy">
       <h2>At the counter</h2>
-      <p className="customer-line">
-        <strong>{c.name}</strong>: &ldquo;Good day. Have you{' '}
-        {item ? describeQty(item, c.qty) : c.wants}?&rdquo;
-      </p>
+
+      <div className="transcript">
+        <p className="line-customer">
+          <strong>{c.name}:</strong> {opening}
+        </p>
+        {history.map((u, i) => (
+          <p key={i} className={`line-${u.who}`}>
+            {u.who === 'customer' && <strong>{c.name}: </strong>}
+            {u.text}
+          </p>
+        ))}
+        {thinking && <p className="line-thinking">{c.name} considers…</p>}
+      </div>
 
       <div className="thought">
         {c.cost === null
@@ -68,20 +109,21 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
       <div className="counter-actions">
         <input
           className="quote-input"
-          value={quote}
-          onChange={(e) => setQuote(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && send()}
-          placeholder="Name your price"
+          value={said}
+          onChange={(e) => setSaid(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && speak(said)}
+          placeholder={have === 0 ? 'Tell them you have none' : 'Say something, or name a price'}
+          maxLength={300}
           autoFocus
         />
-        <button className="btn btn-primary" onClick={send} disabled={have === 0}>
+        <button className="btn btn-primary" onClick={() => speak(said)} disabled={!said.trim()}>
           Say it
         </button>
         <button
           className="btn"
           onClick={() => {
             engine.turnAway()
-            setReply('You send them on their way.')
+            setNote('You send them on their way.')
             onChange()
           }}
         >
@@ -89,20 +131,30 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
         </button>
       </div>
 
-      {engine.cfg.interaction.quickReplies && c.posted !== null && have > 0 && (
+      {engine.cfg.interaction.quickReplies && (
         <div className="quick-replies">
-          <button className="chip" onClick={() => setQuote(format(c.posted!))}>
-            {format(c.posted!)} — the sign price
-          </button>
-          {c.cost !== null && (
-            <button className="chip" onClick={() => setQuote(format(Math.round(c.cost! * 1.45)))}>
+          {have > 0 && c.posted !== null && (
+            <button className="chip" onClick={() => speak(format(c.posted!))}>
+              {format(c.posted)} — the sign price
+            </button>
+          )}
+          {have > 0 && c.cost !== null && (
+            <button className="chip" onClick={() => speak(format(Math.round(c.cost! * 1.45)))}>
               {format(Math.round(c.cost * 1.45))} — a fair markup
+            </button>
+          )}
+          <button className="chip" onClick={() => speak('Good day to you! What can I do for you?')}>
+            Say good day
+          </button>
+          {have === 0 && (
+            <button className="chip" onClick={() => speak("I've none today, I'm afraid.")}>
+              None today, sorry
             </button>
           )}
         </div>
       )}
 
-      {reply && <p className="counter-reply">{reply}</p>}
+      {note && <p className="counter-reply">{note}</p>}
     </section>
   )
 }

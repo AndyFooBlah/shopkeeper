@@ -63,3 +63,31 @@ describe('scripted exchanges', () => {
     expect(passiveSale(7, 'A', pie, 2, 2, 25)).toEqual(passiveSale(7, 'A', pie, 2, 2, 25))
   })
 })
+
+describe('the ledger names goods the same way the customers do', () => {
+  it('does not double-pluralise a mass noun in an accounts line', async () => {
+    const { emptyState, applyEvent } = await import('../../sim/reduce')
+    const world = {
+      items: {
+        beans: { id: 'beans', name: 'dried beans', kind: 'raw', unit: 'lb', tags: [] },
+        pie: { id: 'pie', name: 'apple pie', plural: 'apple pies', kind: 'finished', unit: 'each', tags: [] },
+      },
+      recipes: {}, books: {}, suppliers: {},
+    } as unknown as import('../../sim/types').World
+
+    const s = emptyState(1, 'easy')
+    s.day = 1
+    const { addLot } = await import('../../sim/inventory')
+    addLot(s, 'beans', { qty: 20, unitCost: 5, acquiredDay: 1 })
+    addLot(s, 'pie', { qty: 5, unitCost: 10, acquiredDay: 1 })
+
+    applyEvent(s, world, { t: 'sale_made', customer: 'c1', item: 'beans', qty: 11, unitPrice: 7, cogs: 55 })
+    applyEvent(s, world, { t: 'sale_made', customer: 'c1', item: 'pie', qty: 2, unitPrice: 30, cogs: 20 })
+
+    const lines = s.ledger.map((l) => l.description)
+    // "Sold 11 dried beanss" shipped to screen before this test existed.
+    expect(lines[0]).toBe('Sold 11 lb of dried beans')
+    expect(lines[1]).toBe('Sold 2 apple pies')
+    for (const line of lines) expect(line).not.toMatch(/ss\b/)
+  })
+})
