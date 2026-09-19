@@ -1,0 +1,597 @@
+import type {
+  BookId,
+  Difficulty,
+  GameState,
+  ItemId,
+  Order,
+  OrderId,
+  RecipeId,
+  SupplierId,
+  World,
+} from './types'
+import type { GameEvent, LoggedEvent } from './events'
+import { applyEvent, emptyState } from './reduce'
+import { Rng } from './rng'
+import { type Minor } from './money'
+import {
+  DIFFICULTIES,
+  type DifficultyConfig,
+  DAYS_PER_MONTH,
+  MONTHLY_RENT,
+  STARTING_CASH,
+  isRentDay,
+} from './config'
+import { hasQty, expireLots, peekCost, qtyOf } from './inventory'
+import { displayCost, fairBand, judgePrice, acceptanceChance } from './economy'
+import { forcedPrice, voluntaryPrice } from './resale'
+import { netWorth, passesMonth1 } from './score'
+import {
+  type Arrival,
+  type TownProfile,
+  type Townsperson,
+  driftProfile,
+  generateArrivals,
+} from './demand'
+
+export interface NewGameOptions {
+  seed: number
+  difficulty: Difficulty
+  playerName: string
+  shopName: string
+  town: string
+  world: World
+  profile: TownProfile
+  townsfolk: Townsperson[]
+  startingRecipes: RecipeId[]
+}
+
+/** Commands return this rather than throwing, so the UI can explain refusals. */
+export type Ok<T> = { ok: true; value: T }
+export type Err = { ok: false; reason: string }
+export type Result<T = undefined> = Ok<T> | Err
+
+const fail = (reason: string): Err => ({ ok: false, reason })
+const done: Ok<undefined> = { ok: true, value: undefined }
+
+export interface ActiveCustomer extends Arrival {
+  /** Ingredient cost of what they are asking for — the thought bubble. */
+  cost: Minor | null
+  /** Posted price, if this item is on the sign board. */
+  posted: Minor | null
+}
+
+/**
+ * Owns the only mutable game state and the event log.
+ *
+ * Randomness is resolved here and recorded in events, so replaying the log is
+ * pure reconstruction: rewinding never re-rolls dice and never re-runs the
+ * model (design.md 14.1).
+ */
+export class Engine {
+  readonly world: World
+  readonly cfg: DifficultyConfig
+  private st: GameState
+  private rng: Rng
+  private log: LoggedEvent[] = []
+  /** Day-boundary snapshots: deep copies plus the log index at that moment. */
+  private snapshots: { day: number; logIndex: number; state: GameState }[] = []
+  private active: ActiveCustomer | null = null
+
+  private constructor(world: World, state: GameState, cfg: DifficultyConfig) {
+    this.world = world
+    this.st = state
+    this.cfg = cfg
+    this.rng = Rng.fromState(state.rngState)
+  }
+
+  static newGame(opts: NewGameOptions): Engine {
+    const cfg = DIFFICULTIES[opts.difficulty]
+    const state = emptyState(opts.seed, opts.difficulty)
+    const engine = new Engine(opts.world, state, cfg)
+    engine.emit({
+      t: 'game_started',
+      seed: opts.seed,
+      difficulty: opts.difficulty,
+      playerName: opts.playerName,
+      shopName: opts.shopName,
+      town: opts.town,
+      startCash: STARTING_CASH,
+      knownRecipes: opts.startingRecipes,
+      profile: opts.profile,
+      townsfolk: opts.townsfolk,
+    })
+    return engine
+  }
+
+  // -- reading -------------------------------------------------------------
+
+  get state(): Readonly<GameState> {
+    return this.st
+  }
+  get events(): readonly LoggedEvent[] {
+    return this.log
+  }
+  get currentCustomer(): ActiveCustomer | null {
+    return this.active
+  }
+  get hoursLeft(): number {
+    return Math.max(0, this.cfg.time.workingHours - this.st.hour)
+  }
+  netWorth() {
+    return netWorth(this.st, this.world)
+  }
+
+  /** Read through the mutable state, defeating stale narrowing after emits. */
+  private statusNow(): GameState['status'] {
+    return this.st.status
+  }
+
+  private emit(ev: GameEvent): void {
+    this.log.push({ seq: this.log.length, day: this.st.day, event: ev })
+    applyEvent(this.st, this.world, ev)
+    this.st.rngState = this.rng.state
+  }
+
+  // -- the day -------------------------------------------------------------
+
+  /** Open the shop. Rent falls due first, and can end the game here. */
+  startDay(): Result {
+    if (this.statusNow() === 'lost') return fail('The shop is closed for good.')
+    if (this.st.dayOpen) return fail('The day is already under way.')
+
+    const day = this.st.day + 1
+
+    if (isRentDay(day)) {
+      const settled = this.settleRent(day)
+      if (!settled.ok) return settled
+      if (this.statusNow() === 'lost') return done
+    }
+
+    driftProfile(this.st.profile, this.rng, this.cfg)
+    const arrivals = generateArrivals(
+      this.st,
+      this.world,
+      this.st.townsfolk,
+      this.st.profile,
+      this.rng,
+      this.cfg,
+    )
+    this.emit({ t: 'day_started', day, arrivals })
+    return done
+  }
+
+  /**
+   * Rent, on the first of the month.
+   *
+   * Short of cash, the landlord repossesses and sells at 30% falling to 20%,
+   * most valuable first. Only total liquidation failing ends the game — which
+   * teaches that owning valuable things is not the same as being able to pay
+   * on Friday (design.md 6.6, 11.1).
+   */
+  private settleRent(day: number): Result {
+    this.st.day = day // so ledger entries land on the right day
+    if (this.st.cash >= MONTHLY_RENT) {
+      this.emit({ t: 'rent_paid', amount: MONTHLY_RENT, day })
+      return done
+    }
+
+    let taken = 0
+    while (this.st.cash < MONTHLY_RENT && this.st.equipment.length > 0) {
+      const sorted = [...this.st.equipment].sort((a, b) => b.purchasePrice - a.purchasePrice)
+      const worst = sorted[0]!
+      this.emit({
+        t: 'equipment_sold',
+        item: worst.item,
+        price: forcedPrice(worst.purchasePrice, taken),
+        forced: true,
+      })
+      taken++
+    }
+
+    if (this.st.cash >= MONTHLY_RENT) {
+      this.emit({ t: 'rent_paid', amount: MONTHLY_RENT, day })
+      return done
+    }
+
+    this.emit({ t: 'game_lost', reason: 'The rent could not be paid and the shop was lost.' })
+    return done
+  }
+
+  /** Close up. Handles spoilage, missed orders and the month-1 verdict. */
+  endDay(): Result {
+    if (!this.st.dayOpen) return fail('The shop is already closed.')
+
+    // Customers who never got served because the day ran out.
+    for (let i = this.st.arrivalIndex; i < this.st.todaysArrivals.length; i++) {
+      const a = this.st.todaysArrivals[i]!
+      this.emit({
+        t: 'customer_arrived',
+        customer: a.customer,
+        name: a.name,
+        wants: a.wants,
+        qty: a.qty,
+        unattended: true,
+      })
+    }
+    this.active = null
+
+    const spoiled = expireLots(this.st, this.st.day)
+    if (spoiled.length > 0) this.emit({ t: 'spoiled', lines: spoiled })
+
+    for (const order of this.st.orders) {
+      if (order.status === 'open' && order.dueDay <= this.st.day) {
+        this.emit({ t: 'order_missed', orderId: order.id })
+      }
+    }
+
+    this.emit({ t: 'day_ended', day: this.st.day })
+
+    if (this.st.day === DAYS_PER_MONTH && this.statusNow() === 'playing') {
+      const passed = passesMonth1(this.st, this.world)
+      const nw = netWorth(this.st, this.world).total
+      this.emit({ t: 'month1_verdict', passed, netWorth: nw })
+      if (!passed) {
+        this.emit({
+          t: 'game_lost',
+          reason: 'At the end of the first month the shop was worth less than the aunt left you.',
+        })
+      }
+    }
+    this.snapshot()
+    return done
+  }
+
+  /**
+   * Spend working hours. `away` marks a trip out of the shop, during which
+   * the bell rings to an empty counter and the customer walks on.
+   */
+  private spendHours(hours: number, reason: string, away: boolean): Result {
+    if (hours > this.hoursLeft) return fail('There are not enough hours left in the day.')
+    const from = this.st.hour
+    const to = from + hours
+    this.emit({ t: 'hours_spent', hours, reason })
+
+    if (away) {
+      while (this.st.arrivalIndex < this.st.todaysArrivals.length) {
+        const a = this.st.todaysArrivals[this.st.arrivalIndex]!
+        if (a.atHour > to) break
+        this.st.arrivalIndex++
+        this.emit({
+          t: 'customer_arrived',
+          customer: a.customer,
+          name: a.name,
+          wants: a.wants,
+          qty: a.qty,
+          unattended: true,
+        })
+      }
+    }
+    return done
+  }
+
+  // -- shopping ------------------------------------------------------------
+
+  buySupplies(
+    supplier: SupplierId,
+    lines: { item: ItemId; qty: number }[],
+  ): Result {
+    const sup = this.world.suppliers[supplier]
+    if (!sup) return fail('No such shop in town.')
+    if (this.active) return fail('There is a customer at the counter.')
+
+    const priced: { item: ItemId; qty: number; unitPrice: Minor }[] = []
+    let total = 0
+    for (const line of lines) {
+      const def = this.world.items[line.item]
+      if (!def || def.listPrice === undefined) return fail(`${line.item} is not for sale here.`)
+      if (def.supplier !== supplier) return fail(`${def.name} is not sold at ${sup.name}.`)
+      if (def.kind === 'equipment') return fail('Use buyEquipment for equipment.')
+      if (line.qty <= 0) return fail('Ask for at least one.')
+      priced.push({ item: line.item, qty: line.qty, unitPrice: def.listPrice })
+      total += def.listPrice * line.qty
+    }
+    if (total > this.st.cash) return fail('There is not enough money in the drawer.')
+
+    const trip = this.spendHours(sup.travelHours * 2, `Trip to ${sup.name}`, true)
+    if (!trip.ok) return trip
+    this.emit({ t: 'supplies_bought', supplier, lines: priced, total })
+    return done
+  }
+
+  buyEquipment(item: ItemId): Result {
+    const def = this.world.items[item]
+    if (!def || def.kind !== 'equipment' || def.listPrice === undefined) {
+      return fail('That is not a piece of equipment.')
+    }
+    const price = Math.round(def.listPrice * this.cfg.economy.equipmentPriceMul)
+    if (price > this.st.cash) return fail('There is not enough money in the drawer.')
+    const sup = def.supplier ? this.world.suppliers[def.supplier] : undefined
+    const trip = this.spendHours(
+      (sup?.travelHours ?? 1) * 2,
+      `Trip to ${sup?.name ?? 'the appliance shop'}`,
+      true,
+    )
+    if (!trip.ok) return trip
+    this.emit({ t: 'equipment_bought', item, price })
+    return done
+  }
+
+  /** Voluntary sell-back. Rate depends on durability and recent sales. */
+  sellEquipment(item: ItemId): Result<Minor> {
+    const owned = this.st.equipment.find((e) => e.item === item)
+    if (!owned) return fail('You do not own one of those.')
+    const def = this.world.items[item]
+    const price = voluntaryPrice(
+      this.st,
+      owned.purchasePrice,
+      def?.durability ?? 'standard',
+      this.st.day,
+      this.cfg,
+    )
+    this.emit({ t: 'equipment_sold', item, price, forced: false })
+    return { ok: true, value: price }
+  }
+
+  readBook(book: BookId): Result<RecipeId[]> {
+    const def = this.world.books[book]
+    if (!def) return fail('The library has no such book.')
+    if (this.st.readBooks.includes(book)) return fail('You have read that one already.')
+    const fee = def.fee ?? 0
+    if (fee > this.st.cash) return fail('There is not enough money for the fee.')
+    const trip = this.spendHours(def.hours, `Reading "${def.title}"`, true)
+    if (!trip.ok) return trip
+    const taught = Object.values(this.world.recipes)
+      .filter((r) => r.book === book)
+      .map((r) => r.id)
+    this.emit({ t: 'book_read', book, recipes: taught, fee })
+    return { ok: true, value: taught }
+  }
+
+  // -- making --------------------------------------------------------------
+
+  produce(recipeId: RecipeId, batches = 1): Result {
+    const recipe = this.world.recipes[recipeId]
+    if (!recipe) return fail('You do not know that recipe.')
+    if (!this.st.knownRecipes.includes(recipeId)) return fail('You have not learned that yet.')
+    if (batches <= 0) return fail('Make at least one.')
+
+    for (const need of recipe.equipment) {
+      if (!this.st.equipment.some((e) => e.item === need)) {
+        return fail(`You need ${this.world.items[need]?.name ?? need} for that.`)
+      }
+    }
+    for (const input of recipe.inputs) {
+      if (!hasQty(this.st, input.item, input.qty * batches)) {
+        return fail(`Not enough ${this.world.items[input.item]?.name ?? input.item}.`)
+      }
+    }
+
+    const hours = recipe.hours * batches * this.cfg.time.productionSpeedMul
+    if (hours > this.hoursLeft) return fail('There is not enough of the day left for that.')
+
+    let cost = 0
+    for (const input of recipe.inputs) {
+      cost += peekCost(this.st, input.item, input.qty * batches) ?? 0
+    }
+    const qty = recipe.output.qty * batches
+
+    const spent = this.spendHours(hours, `Making ${recipe.name}`, false)
+    if (!spent.ok) return spent
+    this.emit({
+      t: 'produced',
+      recipe: recipeId,
+      batches,
+      item: recipe.output.item,
+      qty,
+      unitCost: Math.round(cost / qty),
+    })
+    return done
+  }
+
+  // -- the sign board ------------------------------------------------------
+
+  /**
+   * Post a price. Free and effectively unlimited: chalking a board takes
+   * moments, and the interesting decision is what to charge, not how to ration
+   * sign space (design.md 8.4).
+   */
+  postPrice(item: ItemId, price: Minor): Result {
+    if (!this.world.items[item]) return fail('No such thing.')
+    if (price < 0) return fail('A price cannot be less than nothing.')
+    const cost = displayCost(this.st, this.world, item, 1)
+    const verdict = cost === null ? 'fair' : judgePrice(price, fairBand(cost, this.cfg))
+    this.emit({ t: 'price_posted', item, price, verdict })
+    return done
+  }
+
+  removePrice(item: ItemId): Result {
+    if (this.st.signBoard[item] === undefined) return fail('That is not on the board.')
+    this.emit({ t: 'price_removed', item })
+    return done
+  }
+
+  // -- the counter ---------------------------------------------------------
+
+  /** Advance to the next bell. Returns null when the day has no one left. */
+  nextCustomer(): ActiveCustomer | null {
+    if (this.active) return this.active
+    if (!this.st.dayOpen) return null
+    if (this.st.arrivalIndex >= this.st.todaysArrivals.length) return null
+
+    const a = this.st.todaysArrivals[this.st.arrivalIndex]!
+    if (a.atHour > this.cfg.time.workingHours) return null
+    if (a.atHour > this.st.hour) {
+      this.emit({ t: 'hours_spent', hours: a.atHour - this.st.hour, reason: 'Minding the shop' })
+    }
+    this.st.arrivalIndex++
+    this.emit({
+      t: 'customer_arrived',
+      customer: a.customer,
+      name: a.name,
+      wants: a.wants,
+      qty: a.qty,
+      unattended: false,
+    })
+
+    const posted = this.st.signBoard[a.wants]
+    this.active = {
+      ...a,
+      cost: displayCost(this.st, this.world, a.wants, 1),
+      posted: posted === undefined ? null : posted,
+    }
+    return this.active
+  }
+
+  /**
+   * Quote a price to the customer at the counter.
+   *
+   * The sign board binds: a quote above the posted price is refused by the
+   * engine, not by the customer. Below it is a discount and allowed.
+   */
+  quote(unitPrice: Minor, qty?: number): Result<{ sold: boolean; total: Minor }> {
+    const c = this.active
+    if (!c) return fail('There is nobody at the counter.')
+    const wantQty = qty ?? c.qty
+    if (unitPrice < 0) return fail('A price cannot be less than nothing.')
+
+    const posted = this.st.signBoard[c.wants]
+    if (posted !== undefined && unitPrice > posted) {
+      return fail('You cannot charge more than the price on your own sign board.')
+    }
+
+    if (!hasQty(this.st, c.wants, wantQty)) {
+      this.emit({
+        t: 'sale_refused',
+        customer: c.customer,
+        item: c.wants,
+        quotedPrice: unitPrice,
+        reason: 'no_stock',
+      })
+      this.active = null
+      return { ok: true, value: { sold: false, total: 0 } }
+    }
+
+    const total = unitPrice * wantQty
+    if (total > c.purse) {
+      this.emit({
+        t: 'sale_refused',
+        customer: c.customer,
+        item: c.wants,
+        quotedPrice: unitPrice,
+        reason: 'cannot_afford',
+      })
+      this.active = null
+      return { ok: true, value: { sold: false, total: 0 } }
+    }
+
+    const cost = displayCost(this.st, this.world, c.wants, 1) ?? unitPrice
+    const band = fairBand(cost, this.cfg)
+    const regard = this.st.customers[c.customer]?.regard ?? 0
+    const accepts = this.rng.chance(acceptanceChance(unitPrice, band, this.cfg, regard))
+
+    if (!accepts) {
+      this.emit({
+        t: 'sale_refused',
+        customer: c.customer,
+        item: c.wants,
+        quotedPrice: unitPrice,
+        reason: 'too_dear',
+      })
+      this.active = null
+      return { ok: true, value: { sold: false, total: 0 } }
+    }
+
+    const cogs = peekCost(this.st, c.wants, wantQty) ?? 0
+    this.emit({
+      t: 'sale_made',
+      customer: c.customer,
+      item: c.wants,
+      qty: wantQty,
+      unitPrice,
+      cogs,
+    })
+    this.active = null
+    return { ok: true, value: { sold: true, total } }
+  }
+
+  /** Send the customer away — you have not got it and cannot make it. */
+  turnAway(reason = 'nothing to sell'): Result {
+    const c = this.active
+    if (!c) return fail('There is nobody at the counter.')
+    this.emit({ t: 'customer_left', customer: c.customer, reason })
+    this.active = null
+    return done
+  }
+
+  takeOrder(item: ItemId, qty: number, unitPrice: Minor, dueDay: number): Result<Order> {
+    const c = this.active
+    if (!c) return fail('There is nobody at the counter.')
+    if (dueDay <= this.st.day) return fail('That day has already passed.')
+    if (qty <= 0) return fail('Order at least one.')
+    const order: Order = {
+      id: `o${this.st.orders.length + 1}`,
+      customer: c.customer,
+      item,
+      qty,
+      unitPrice,
+      placedDay: this.st.day,
+      dueDay,
+      status: 'open',
+    }
+    this.emit({ t: 'order_placed', order })
+    this.active = null
+    return { ok: true, value: order }
+  }
+
+  fulfilOrder(orderId: OrderId): Result {
+    const order = this.st.orders.find((o) => o.id === orderId)
+    if (!order) return fail('No such order.')
+    if (order.status !== 'open') return fail('That order is already settled.')
+    if (!hasQty(this.st, order.item, order.qty)) return fail('You have not got them ready.')
+    const cogs = peekCost(this.st, order.item, order.qty) ?? 0
+    this.emit({ t: 'order_fulfilled', orderId, cogs })
+    return done
+  }
+
+  writeDiary(day: number, text: string): Result {
+    this.emit({ t: 'diary_written', day, text })
+    return done
+  }
+
+  // -- rewind --------------------------------------------------------------
+
+  private snapshot(): void {
+    this.snapshots.push({
+      day: this.st.day,
+      logIndex: this.log.length,
+      state: structuredClone(this.st),
+    })
+  }
+
+  /** Days for which a rewind point exists. */
+  get rewindPoints(): number[] {
+    return this.snapshots.map((s) => s.day)
+  }
+
+  /**
+   * Go back to the end of `day` and continue from there.
+   *
+   * Pure state restoration: no dice are re-rolled and no model is called,
+   * because every resolved outcome already lives in the log.
+   */
+  rewindTo(day: number): Result {
+    const snap = [...this.snapshots].reverse().find((s) => s.day <= day)
+    if (!snap) return fail('There is no record of that day.')
+    this.st = structuredClone(snap.state)
+    this.log = this.log.slice(0, snap.logIndex)
+    this.snapshots = this.snapshots.filter((s) => s.logIndex <= snap.logIndex)
+    this.rng = Rng.fromState(this.st.rngState)
+    this.active = null
+    return done
+  }
+
+  /** Convenience for tests and the harness. */
+  stockOf(item: ItemId): number {
+    return qtyOf(this.st, item)
+  }
+}

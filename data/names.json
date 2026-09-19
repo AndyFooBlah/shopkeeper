@@ -1,0 +1,622 @@
+{
+  "_meta": {
+    "purpose": "Name pools for town, shop and proprietor generation. Setting: 1880s California.",
+    "status": "draft 1 - generated 2026-09-18, awaiting curation pass",
+    "curation_note": "easy_ok=false marks entries to withhold from Easy mode (ages 7-10), either because the underlying history is not age-appropriate without context, or because the name is simply grim. Medium/Hard may use the full set; see design.md section 15.",
+    "sources": {
+      "historical_towns": "https://en.wikipedia.org/wiki/Category:Mining_communities_of_the_California_Gold_Rush (57 entries, retrieved 2026-09-18) plus Bodie and Timbuctoo, separately verified",
+      "store_naming": "https://en.wikipedia.org/wiki/General_store and period storefront/advertising examples, 1880s",
+      "silly_camp_names": "https://www.truewestmagazine.com/article/california-gold-camps/ and https://courses.lumenlearning.com/wm-ushistory1/chapter/the-gold-rush/ and https://www.nevadacountygold.com/about/nevada-county-history/california-gold-rush-stories (retrieved 2026-09-18)"
+    }
+  },
+  "historical_towns": [
+    {
+      "name": "Angels Camp",
+      "county": "Calaveras",
+      "easy_ok": true
+    },
+    {
+      "name": "Bodie",
+      "county": "Mono",
+      "easy_ok": true,
+      "note": "Boom town 1877-1882; best-preserved CA ghost town. The Boone Store & Warehouse (1879) is the model for the player's shop."
+    },
+    {
+      "name": "Camptonville",
+      "county": "Yuba",
+      "easy_ok": true
+    },
+    {
+      "name": "Coloma",
+      "county": "El Dorado",
+      "easy_ok": true,
+      "note": "Sutter's Mill; where gold was found in 1848."
+    },
+    {
+      "name": "Columbia",
+      "county": "Tuolumne",
+      "easy_ok": true,
+      "note": "'Gem of the Southern Mines'; unusually intact."
+    },
+    {
+      "name": "Downieville",
+      "county": "Sierra",
+      "easy_ok": true
+    },
+    {
+      "name": "Dutch Flat",
+      "county": "Placer",
+      "easy_ok": true
+    },
+    {
+      "name": "Fiddletown",
+      "county": "Amador",
+      "easy_ok": true
+    },
+    {
+      "name": "Folsom",
+      "county": "Sacramento",
+      "easy_ok": true
+    },
+    {
+      "name": "French Corral",
+      "county": "Nevada",
+      "easy_ok": true
+    },
+    {
+      "name": "Gold Run",
+      "county": "Placer",
+      "easy_ok": true
+    },
+    {
+      "name": "Grass Valley",
+      "county": "Nevada",
+      "easy_ok": true,
+      "note": "Large Cornish mining population ('Cousin Jacks')."
+    },
+    {
+      "name": "Groveland",
+      "county": "Tuolumne",
+      "easy_ok": true
+    },
+    {
+      "name": "Horseshoe Bend",
+      "county": "Mariposa",
+      "easy_ok": true
+    },
+    {
+      "name": "Jamestown",
+      "county": "Tuolumne",
+      "easy_ok": true
+    },
+    {
+      "name": "Lake City",
+      "county": "Nevada",
+      "easy_ok": true
+    },
+    {
+      "name": "Mariposa",
+      "county": "Mariposa",
+      "easy_ok": true
+    },
+    {
+      "name": "Michigan Bluff",
+      "county": "Placer",
+      "easy_ok": true
+    },
+    {
+      "name": "Nevada City",
+      "county": "Nevada",
+      "easy_ok": true
+    },
+    {
+      "name": "North Bloomfield",
+      "county": "Nevada",
+      "easy_ok": true
+    },
+    {
+      "name": "North San Juan",
+      "county": "Nevada",
+      "easy_ok": true
+    },
+    {
+      "name": "Ophir",
+      "county": "Placer",
+      "easy_ok": true
+    },
+    {
+      "name": "Placerville",
+      "county": "El Dorado",
+      "easy_ok": false,
+      "note": "Formerly 'Hangtown'. The town itself is fine; the nickname and its origin are not Easy-mode material."
+    },
+    {
+      "name": "Plymouth",
+      "county": "Amador",
+      "easy_ok": true
+    },
+    {
+      "name": "Red Dog",
+      "county": "Nevada",
+      "easy_ok": true
+    },
+    {
+      "name": "Rough and Ready",
+      "county": "Nevada",
+      "easy_ok": true,
+      "note": "Named for Zachary Taylor, 'Old Rough and Ready'; seceded from the Union for three months in 1850."
+    },
+    {
+      "name": "Shasta",
+      "county": "Shasta",
+      "easy_ok": true,
+      "note": "'Queen City of the North'."
+    },
+    {
+      "name": "Shingle Springs",
+      "county": "El Dorado",
+      "easy_ok": true
+    },
+    {
+      "name": "Sonora",
+      "county": "Tuolumne",
+      "easy_ok": true
+    },
+    {
+      "name": "Sutter Creek",
+      "county": "Amador",
+      "easy_ok": true
+    },
+    {
+      "name": "Timbuctoo",
+      "county": "Yuba",
+      "easy_ok": true,
+      "note": "Miners named it for a faraway place rich in gold, respelled."
+    },
+    {
+      "name": "Weaverville",
+      "county": "Trinity",
+      "easy_ok": true
+    },
+    {
+      "name": "You Bet",
+      "county": "Nevada",
+      "easy_ok": true,
+      "note": "The name began as a joke and stuck."
+    },
+    {
+      "name": "Yreka",
+      "county": "Siskiyou",
+      "easy_ok": true
+    },
+    {
+      "name": "Blue Tent",
+      "county": "Nevada",
+      "easy_ok": true
+    },
+    {
+      "name": "Bridgeport",
+      "county": "Mono",
+      "easy_ok": true
+    },
+    {
+      "name": "Chalk Bluff",
+      "county": "Nevada",
+      "easy_ok": true
+    },
+    {
+      "name": "Elizabethtown",
+      "county": "Plumas",
+      "easy_ok": true
+    },
+    {
+      "name": "Middle Bar",
+      "county": "Amador",
+      "easy_ok": true
+    },
+    {
+      "name": "Mount Ophir",
+      "county": "Mariposa",
+      "easy_ok": true
+    },
+    {
+      "name": "Prairie City",
+      "county": "Sacramento",
+      "easy_ok": true
+    },
+    {
+      "name": "Agua Fria",
+      "county": "Mariposa",
+      "easy_ok": true
+    },
+    {
+      "name": "Briceburg",
+      "county": "Mariposa",
+      "easy_ok": true
+    },
+    {
+      "name": "Michigan Bar",
+      "county": "Sacramento",
+      "easy_ok": true
+    },
+    {
+      "name": "Chinese Camp",
+      "county": "Tuolumne",
+      "easy_ok": false,
+      "note": "Real and historically important, but its history runs directly into anti-Chinese violence and the 1882 Exclusion Act. Medium/Hard only, with context."
+    },
+    {
+      "name": "Mormon Bar",
+      "county": "Mariposa",
+      "easy_ok": false,
+      "note": "Religious-group naming; hold for curated handling."
+    },
+    {
+      "name": "Mormon Island",
+      "county": "Sacramento",
+      "easy_ok": false,
+      "note": "As above."
+    },
+    {
+      "name": "Portuguese Flat",
+      "county": "Shasta",
+      "easy_ok": false,
+      "note": "Ethnic-group naming; hold for curated handling."
+    },
+    {
+      "name": "Yankee Jims",
+      "county": "Placer",
+      "easy_ok": false,
+      "note": "Named for a man of disputed reputation; hold pending review."
+    },
+    {
+      "name": "Condemned Bar",
+      "county": "Placer",
+      "easy_ok": false,
+      "note": "Grim for a seven-year-old."
+    },
+    {
+      "name": "Dog Town",
+      "county": "Butte",
+      "easy_ok": false,
+      "note": "Unappealing rather than unsafe."
+    }
+  ],
+  "invented_town_grammar": {
+    "_note": "Pattern matches the real corpus above: [descriptor] + [landform]. Produces plausible names that are not real places, which sidesteps the curation problem entirely.",
+    "descriptors": [
+      "Rough",
+      "Dry",
+      "Rich",
+      "Lone",
+      "Cold",
+      "Bitter",
+      "Red",
+      "Blue",
+      "Quartz",
+      "Sawmill",
+      "Coyote",
+      "Grizzly",
+      "Rattlesnake",
+      "Hungry",
+      "Lucky",
+      "Empty",
+      "Sailor's",
+      "Miner's",
+      "Pine",
+      "Cedar",
+      "Willow",
+      "Granite",
+      "Iron",
+      "Sulphur",
+      "Deadwood",
+      "Long",
+      "Big",
+      "Little",
+      "Upper",
+      "Lower"
+    ],
+    "landforms": [
+      "Bar",
+      "Flat",
+      "Gulch",
+      "Diggings",
+      "Creek",
+      "Crossing",
+      "Bend",
+      "Hill",
+      "Camp",
+      "Springs",
+      "Ravine",
+      "Bluff",
+      "Run",
+      "Corral",
+      "Ferry",
+      "Hollow",
+      "Landing",
+      "Notch"
+    ]
+  },
+  "player_shop_name_patterns": [
+    "{first}'s General Store of {town}, California",
+    "{first}'s General Merchandise, {town}",
+    "The {first} Cash Store of {town}",
+    "{first} & Co., General Merchandise — {town}, Cal.",
+    "{first}'s Emporium of {town}",
+    "{first}'s Dry Goods & Groceries, {town}",
+    "The Pioneer Store — {first}, Prop. — {town}",
+    "{first}'s Mercantile, {town}, California"
+  ],
+  "supplier_shop_name_patterns": [
+    "{surname}'s {trade}",
+    "{surname} & Co. {trade}",
+    "{surname} Brothers {trade}",
+    "{surname} & Son, {trade}",
+    "The {surname} {trade}",
+    "{surname} {trade} Company"
+  ],
+  "trade_words": {
+    "_note": "Period-correct signage vocabulary. 'General Merchandise', 'Mercantile' and 'Dry Goods' were the standard terms on 1880s storefronts and in business directories.",
+    "general": [
+      "General Merchandise",
+      "General Store",
+      "Mercantile Company",
+      "Cash Store",
+      "Emporium",
+      "Variety Store"
+    ],
+    "grocer": [
+      "Groceries & Provisions",
+      "Grocery",
+      "Provisions",
+      "Family Grocery"
+    ],
+    "dry_goods": [
+      "Dry Goods",
+      "Dry Goods & Notions",
+      "Cloth & Notions",
+      "Drapery"
+    ],
+    "hardware": [
+      "Hardware & Implements",
+      "Hardware",
+      "Iron & Tinware",
+      "Stoves & Tinware"
+    ],
+    "baker": [
+      "Bakery",
+      "Bakery & Confectionery",
+      "Steam Bakery"
+    ],
+    "butcher": [
+      "Meat Market",
+      "Butcher Shop"
+    ],
+    "smith": [
+      "Blacksmith Shop",
+      "Smithy",
+      "Blacksmithing & Wagon Work"
+    ],
+    "feed": [
+      "Feed & Grain",
+      "Flour & Feed",
+      "Grain & Milling"
+    ],
+    "apothecary": [
+      "Drug Store",
+      "Apothecary",
+      "Drugs & Sundries"
+    ],
+    "livery": [
+      "Livery & Feed Stable",
+      "Stable & Corral"
+    ]
+  },
+  "proprietor_surnames": {
+    "_note": "Drawn to reflect the actual merchant population of 1880s California. Jewish merchant families were central to Gold Rush retail (Strauss, Jacoby and others); Cornish miners were concentrated around Grass Valley; Chinese, Californio, Italian, Portuguese, Irish, German and French communities were all substantial. Treat as a starting pool for curation, not a finished list.",
+    "anglo_american": [
+      "Boone",
+      "Wright",
+      "Kingsley",
+      "Hale",
+      "Whitmore",
+      "Bradbury",
+      "Coleman",
+      "Sutton",
+      "Harkness",
+      "Pike",
+      "Weatherby",
+      "Endicott",
+      "Gilson",
+      "Barber",
+      "Cutler",
+      "Stockwell"
+    ],
+    "irish": [
+      "Callahan",
+      "Donnelly",
+      "Flanagan",
+      "Kearney",
+      "Mulvaney",
+      "O'Hara",
+      "Sheehan",
+      "Doyle",
+      "Brennan",
+      "McGinnis"
+    ],
+    "cornish": [
+      "Trevithick",
+      "Penrose",
+      "Pascoe",
+      "Trelawney",
+      "Tregoning",
+      "Polglase",
+      "Nankervis",
+      "Carbis"
+    ],
+    "german": [
+      "Hoffmann",
+      "Bauer",
+      "Reinhardt",
+      "Wagner",
+      "Schindler",
+      "Kleinschmidt",
+      "Vogel",
+      "Ostermann"
+    ],
+    "jewish_merchant": [
+      "Strauss",
+      "Jacoby",
+      "Seligman",
+      "Lazarus",
+      "Hirsch",
+      "Goldsmith",
+      "Weill",
+      "Bachman",
+      "Kohn",
+      "Ehrman"
+    ],
+    "chinese": [
+      "Chin",
+      "Fong",
+      "Lee",
+      "Wong",
+      "Yee",
+      "Quan",
+      "Tong",
+      "Sing"
+    ],
+    "californio": [
+      "Vallejo",
+      "Alvarado",
+      "Peralta",
+      "Sepulveda",
+      "Carrillo",
+      "Bandini",
+      "Estudillo",
+      "Pico"
+    ],
+    "italian": [
+      "Bertolli",
+      "Ferrario",
+      "Rossi",
+      "Marchetti",
+      "Cuneo",
+      "Bacigalupi",
+      "Traverso"
+    ],
+    "portuguese": [
+      "Silva",
+      "Medeiros",
+      "Freitas",
+      "Cardoso",
+      "Rodrigues",
+      "Pereira"
+    ],
+    "french": [
+      "Boucher",
+      "Lavigne",
+      "Chauvin",
+      "Perrault",
+      "Dupuis",
+      "Marchand"
+    ]
+  },
+  "historical_towns_silly": {
+    "_note": "Real Gold Rush camp names that are also funny. Verified against period accounts (True West, Lumen/US History I, Nevada County Gold). Miners named camps after whatever amused them, so Easy mode's silliness can be historically true rather than invented. Prefer these over the invented list where they fit.",
+    "easy_ok": [
+      "Flapjack Canyon",
+      "Chicken Thief Flat",
+      "Shirt Tail Canyon",
+      "Humbug",
+      "Poorman Creek",
+      "Rich Bar",
+      "Red Dog",
+      "You Bet",
+      "Rough and Ready",
+      "Grizzly Canyon",
+      "Stringtown",
+      "Ladies' Canyon",
+      "Angels Camp",
+      "Poverty Hill"
+    ],
+    "withheld_from_easy": {
+      "_note": "Real, and Medium/Hard may use them with framing. Not for ages 7-10.",
+      "names": [
+        "Hangtown",
+        "Gomorrah",
+        "Drunkard's Bar",
+        "Whiskeytown",
+        "Whiskey Bar",
+        "Devil's Retreat",
+        "Gouge Eye",
+        "Jackass Creek"
+      ]
+    }
+  },
+  "invented_town_grammar_silly": {
+    "_note": "Easy mode only (ages 7-10). Same [descriptor] + [landform] shape as the real corpus, so the results still sound like places rather than jokes about places. Use when a game wants a fictional town and the verified-silly real list does not fit.",
+    "descriptors": [
+      "Stinky",
+      "Grumble",
+      "Muddy",
+      "Soggy",
+      "Wobbly",
+      "Crooked",
+      "Sleepy",
+      "Dusty",
+      "Hiccup",
+      "Rumble",
+      "Scratchy",
+      "Pickle",
+      "Biscuit",
+      "Mudpie",
+      "Grumpy",
+      "Sneezy",
+      "Cow",
+      "Goose",
+      "Turnip",
+      "Bumble",
+      "Squeaky",
+      "Lumpy",
+      "Jumbly",
+      "Wiggly",
+      "Pudding",
+      "Nettle",
+      "Toadstool",
+      "Whistle"
+    ],
+    "landforms": [
+      "Creek",
+      "Gulch",
+      "Flat",
+      "Bar",
+      "Hollow",
+      "Bend",
+      "Camp",
+      "Crossing",
+      "Hill",
+      "Diggings",
+      "Ridge",
+      "Bottom",
+      "Corners"
+    ],
+    "suffix_forms": [
+      "{descriptor}ville",
+      "{descriptor}town"
+    ],
+    "examples": [
+      "Stinkyville",
+      "Cow Creek",
+      "Pickle Flat",
+      "Hiccup Hollow",
+      "Biscuit Hill",
+      "Grumble Gulch",
+      "Soggy Bottom",
+      "Mudpie Bar",
+      "Sneezy Ridge",
+      "Turnip Corners",
+      "Rumbletown"
+    ]
+  }
+}

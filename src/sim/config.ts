@@ -1,0 +1,92 @@
+import type { Difficulty } from './types'
+import { type Minor, major, USD_1880 } from './money'
+
+/**
+ * Difficulty is presented to the player as one slider but is four independent
+ * knobs underneath (design.md 12), so a teacher can pair sanitised content
+ * with harder economics, or a teenager can have easy numbers with free typing.
+ */
+export interface DifficultyConfig {
+  economy: {
+    /** Mean customers per day. */
+    customersPerDay: number
+    /** Fair-price band as multiples of ingredient cost (design.md 8.2). */
+    bandLow: number
+    bandHigh: number
+    /**
+     * How far above the band a price can stray before refusal is certain.
+     * Wider is more forgiving.
+     */
+    tolerance: number
+    /** Multiplier on equipment list prices. */
+    equipmentPriceMul: number
+  }
+  demand: {
+    /** How concentrated the town's wants are. 1 = very narrow, 0 = flat. */
+    concentration: number
+    /** Per-day probability that the profile shifts. 0 = fixed for the game. */
+    driftPerDay: number
+  }
+  time: {
+    /** Working hours in a shop day. */
+    workingHours: number
+    /** Multiplier on recipe hours. Below 1 is faster. */
+    productionSpeedMul: number
+  }
+  resale: {
+    /** Desperation ladder and gossip active? Off in Easy (design.md 6.6). */
+    ladder: boolean
+    gossip: boolean
+  }
+  interaction: {
+    /** Offer clickable quick replies alongside free text. */
+    quickReplies: boolean
+  }
+  content: {
+    /** Withhold entries flagged easy_ok:false in the name and event pools. */
+    sanitised: boolean
+  }
+}
+
+/** Fixed across all difficulties — they come from the aunt's letter. */
+export const STARTING_CASH: Minor = major(USD_1880, 500)
+export const MONTHLY_RENT: Minor = major(USD_1880, 30)
+export const DAYS_PER_MONTH = 20 // five trading days a week, four weeks
+export const GAME_LENGTH_DAYS = DAYS_PER_MONTH * 3
+export const STARTING_RECIPES = 3
+
+export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
+  easy: {
+    economy: { customersPerDay: 8, bandLow: 1.25, bandHigh: 1.9, tolerance: 0.9, equipmentPriceMul: 0.8 },
+    demand: { concentration: 0.85, driftPerDay: 0 },
+    time: { workingHours: 12, productionSpeedMul: 0.75 },
+    resale: { ladder: false, gossip: false },
+    interaction: { quickReplies: true },
+    content: { sanitised: true },
+  },
+  medium: {
+    economy: { customersPerDay: 5, bandLow: 1.3, bandHigh: 1.6, tolerance: 0.5, equipmentPriceMul: 1.0 },
+    demand: { concentration: 0.5, driftPerDay: 0.04 },
+    time: { workingHours: 11, productionSpeedMul: 1.0 },
+    resale: { ladder: true, gossip: true },
+    interaction: { quickReplies: true },
+    content: { sanitised: false },
+  },
+  hard: {
+    economy: { customersPerDay: 3.5, bandLow: 1.35, bandHigh: 1.5, tolerance: 0.25, equipmentPriceMul: 1.25 },
+    demand: { concentration: 0.3, driftPerDay: 0.08 },
+    time: { workingHours: 10, productionSpeedMul: 1.25 },
+    resale: { ladder: true, gossip: true },
+    interaction: { quickReplies: false },
+    content: { sanitised: false },
+  },
+}
+
+/** Day numbers are 1-based. Rent falls due on the first day of each month. */
+export function isRentDay(day: number): boolean {
+  return day > 1 && (day - 1) % DAYS_PER_MONTH === 0
+}
+
+export function monthOf(day: number): number {
+  return Math.floor((day - 1) / DAYS_PER_MONTH) + 1
+}
