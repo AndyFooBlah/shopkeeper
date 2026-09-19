@@ -123,9 +123,18 @@ Every game feels different; nothing drifts. This also lets all artwork be pre-ge
 
 Historical prices must be **sourced, not recalled** — neither from memory nor from a language model. Every price in the pool carries a citation key defined in `src/content/sources.ts`, and the working is recorded in [`docs/price-research.md`](price-research.md).
 
-As of draft 4, **46 of 51 prices are sourced to a real document**: Montgomery Ward's 1878 catalogue, the 1893 Aldrich Report's 52-year wholesale series, Sears 1897 (a floor, since Sears undercut everyone and post-dates the setting), Sargent & Co.'s 1874 hardware list, an 1880 Chicago druggists' list, and actual San Francisco market columns from 1879 and 1884.
+As of draft 4, **47 of 51 prices are sourced to a real document**: Montgomery Ward's 1878 catalogue, the 1893 Aldrich Report's 52-year wholesale series, Sears 1897 (a floor, since Sears undercut everyone and post-dates the setting), Sargent & Co.'s 1874 hardware list, an 1880 Chicago druggists' list, and — best of all, because it is the setting itself — **market columns and advertisements from the Sacramento Daily Record-Union and the Daily Los Angeles Herald, 1878–1885**.
 
-Five remain estimated, and the reasons are instructive rather than lazy: `pumpkin` and `charcoal` were garden and local goods that no catalogue or wholesale table carried; `wool` needs a raw-fleece shrinkage ratio that was not found; `moulds` rests on a tinware analogy because home candle-dipping was commercially dead by the time Sears was printing; and `loom` may be **anachronistic as a purchasable good altogether** — hand looms were not a normal 1880s catalogue article. The harness prints the remaining debt on every run.
+Where a California figure exists it wins, because the eastern and mail-order sources are proxies and California was not a cheap place. That distinction is not academic: California retail pine ran about 2c a board foot against Aldrich's eastern wholesale 0.95–1.3c.
+
+Four remain estimated, and the reasons are instructive rather than lazy:
+
+- `pumpkin` — garden produce, carried by no catalogue or wholesale table.
+- `charcoal` — **known to be too low, and deliberately left alone.** The only hard figure found is a *wage*: a Sacramento advertisement of March 1885 offering "a man to burn charcoal, 12 cents per sack". That happens to match the placeholder exactly, which makes it a trap rather than a citation — retail must be a multiple of the burning wage. Moving it on a guess would be worse than leaving it visibly wrong.
+- `moulds` — rests on a tinware analogy; home candle-dipping was commercially dead by the time Sears was printing.
+- `loom` — may be **anachronistic as a purchasable good altogether**. Hand looms were not a normal 1880s catalogue article.
+
+The harness prints the remaining debt on every run.
 
 ### 6.2 Price consistency and category balance
 

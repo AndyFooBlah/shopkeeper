@@ -57,6 +57,11 @@ export const PRICE_SOURCES = {
     url: 'https://www.loc.gov/resource/sn85042459/1879-04-13/ed-1/?sp=1',
     note: 'Actual California figures: the SF market column in the Daily Los Angeles Herald, 13 Apr 1879, and the American Bee Journal v.20 no.47, 19 Nov 1884. Used for honey and beeswax.',
   },
+  chroniclingCA: {
+    label: 'California newspapers, 1878-1885 (Chronicling America)',
+    url: 'https://www.loc.gov/collections/chronicling-america/?fa=location_state:california',
+    note: "Sacramento Daily Record-Union and Daily Los Angeles Herald market columns and advertisements, transcribed from ALTO OCR. The best evidence in the pool because it is actual California retail and wholesale rather than an eastern or mail-order proxy. Small-type 1880s price tables OCR badly - fraction glyphs come through as J/j/i/{ - so only figures whose integer part is unambiguous are used.",
+  },
   estimated: {
     label: 'Informed estimate — NOT YET SOURCED',
     url: '',
