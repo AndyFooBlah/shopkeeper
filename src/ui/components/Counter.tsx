@@ -11,6 +11,14 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
   const [history, setHistory] = useState<Utterance[]>([])
   const [thinking, setThinking] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  /**
+   * The exchange stays on screen after the customer has gone.
+   *
+   * Without this the panel snapped straight back to "nobody waiting" the
+   * instant a sale went through, so the player never got to read the
+   * conversation they had just had -- the money moved and the words vanished.
+   */
+  const [closed, setClosed] = useState<{ name: string; lines: Utterance[]; note: string | null } | null>(null)
   const c = engine.currentCustomer
   const customerId = c?.customer ?? null
   const lastCustomer = useRef<string | null>(null)
@@ -33,19 +41,35 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
     )
   }
 
+  const ringForNext = () => {
+    setClosed(null)
+    setHistory([])
+    setNote(null)
+    engine.nextCustomer()
+    onChange()
+  }
+
   if (!c) {
     return (
       <section className="panel counter">
         <h2>At the counter</h2>
-        <p className="empty">Nobody waiting. Ring the bell to see who is next.</p>
-        <button
-          className="btn"
-          onClick={() => {
-            engine.nextCustomer()
-            onChange()
-          }}
-        >
-          Mind the shop
+        {closed ? (
+          <>
+            <div className="transcript transcript-closed">
+              {closed.lines.map((u, i) => (
+                <p key={i} className={`line-${u.who}`}>
+                  {u.who === 'customer' && <strong>{closed.name}: </strong>}
+                  {u.text}
+                </p>
+              ))}
+            </div>
+            {closed.note && <p className="counter-reply">{closed.note}</p>}
+          </>
+        ) : (
+          <p className="empty">Nobody waiting. Ring the bell to see who is next.</p>
+        )}
+        <button className="btn" onClick={ringForNext}>
+          {closed ? 'Next customer' : 'Mind the shop'}
         </button>
       </section>
     )
@@ -53,6 +77,7 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
 
   const item = engine.world.items[c.wants]
   const have = engine.stockOf(c.wants)
+  const opening = `Good day. Have you ${item ? describeQty(item, c.qty) : c.wants}?`
 
   const speak = async (text: string) => {
     const trimmed = text.trim()
@@ -64,22 +89,26 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
     setThinking(true)
     try {
       const turn = await takeTurn(engine, trimmed, history)
-      setHistory((h) => [
-        // takeTurn echoes the player's line; we have already shown it.
-        ...h,
-        ...turn.lines.filter((l, i) => !(i === 0 && l.who === 'shopkeeper')),
-      ])
-      if (turn.sold) setNote(`${format(turn.sold.total)} into the drawer.`)
-      else if (turn.ordered) setNote('Written into the order book.')
-      else if (turn.ended) setNote('They went on their way.')
-      else setNote(null)
+      // takeTurn echoes the player's line; we have already shown it.
+      const fresh = turn.lines.filter((l, i) => !(i === 0 && l.who === 'shopkeeper'))
+      const lines = [...history, { who: 'shopkeeper' as const, text: trimmed }, ...fresh]
+      setHistory(lines)
+
+      const outcome = turn.sold
+        ? `${format(turn.sold.total)} into the drawer.`
+        : turn.ordered
+          ? 'Written into the order book.'
+          : turn.ended
+            ? 'They went on their way.'
+            : null
+      setNote(outcome)
+      // Hold the finished exchange so it survives the customer leaving.
+      if (turn.ended) setClosed({ name: c.name, lines, note: outcome })
     } finally {
       setThinking(false)
       onChange()
     }
   }
-
-  const opening = `Good day. Have you ${item ? describeQty(item, c.qty) : c.wants}?`
 
   return (
     <section className="panel counter counter-busy">
@@ -122,8 +151,14 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
         <button
           className="btn"
           onClick={() => {
+            const note = 'You send them on their way.'
             engine.turnAway()
-            setNote('You send them on their way.')
+            setClosed({
+              name: c.name,
+              lines: [...history, { who: 'customer', text: opening }],
+              note,
+            })
+            setNote(note)
             onChange()
           }}
         >

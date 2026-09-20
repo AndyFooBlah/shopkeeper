@@ -126,7 +126,8 @@ export async function takeTurn(
       const qty = Math.min(reply.proposal.qty, ceiling, engine.stockOf(customer.wants))
       if (qty <= 0) return { lines, ended: false, source: 'model' }
 
-      const res = engine.quote(reply.proposal.unitPrice, qty)
+      // They said yes in words, so do not make them say it again to a die.
+      const res = engine.acceptAgreedSale(reply.proposal.unitPrice, qty)
       if (!res.ok) return { lines, ended: false, source: 'model' }
       if (!res.value.sold) return { lines, ended: true, source: 'model' }
       lines.push({

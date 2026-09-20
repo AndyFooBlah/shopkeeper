@@ -582,6 +582,81 @@ export class Engine {
     return { ok: true, value: { sold: true, total: unitPrice * sellQty } }
   }
 
+  /**
+   * Complete a sale the customer has already agreed to IN WORDS.
+   *
+   * The demand curve exists to decide whether someone buys at a posted price
+   * they never discussed. Once a customer has said "two bits is fair, I'll
+   * take two", re-rolling that curve double-counts the same judgement: the
+   * conversation showed them agreeing to two and the engine then sold them
+   * one, which makes the shop look broken.
+   *
+   * Everything else is still enforced here, because the model is not trusted
+   * with state: the shelf, the purse, the sign board, and a hard refusal of a
+   * price the town would call outrageous however agreeable the customer was
+   * persuaded to sound.
+   */
+  acceptAgreedSale(unitPrice: Minor, qty: number): Result<{ sold: boolean; total: Minor }> {
+    const c = this.active
+    if (!c) return fail('There is nobody at the counter.')
+    if (unitPrice < 0 || qty <= 0) return fail('That is not a sale.')
+
+    const posted = this.st.signBoard[c.wants]
+    if (posted !== undefined && unitPrice > posted) {
+      return fail('You cannot charge more than the price on your own sign board.')
+    }
+
+    /**
+     * A backstop against absurdity, deliberately looser than the reputation
+     * system's idea of a dear price.
+     *
+     * If this reused the "outrageous" verdict it would refuse prices the
+     * customer had just agreed to in plain words, which is the same
+     * words-versus-till mismatch this method exists to remove, only
+     * inverted. Twice the top of the fair band is comfortably above any
+     * honest haggle and well below anything a child could exploit.
+     */
+    const cost = displayCost(this.st, this.world, c.wants, 1)
+    const absurd = cost !== null && unitPrice > fairBand(cost, this.cfg).high * 2
+    if (absurd) {
+      // No amount of agreeable talk makes this one stand.
+      this.emit({
+        t: 'sale_refused',
+        customer: c.customer,
+        item: c.wants,
+        quotedPrice: unitPrice,
+        reason: 'too_dear',
+      })
+      this.active = null
+      return { ok: true, value: { sold: false, total: 0 } }
+    }
+
+    const affordable = unitPrice > 0 ? Math.floor(c.purse / unitPrice) : qty
+    const sellQty = Math.min(qty, qtyOf(this.st, c.wants), affordable)
+    if (sellQty <= 0) {
+      this.emit({
+        t: 'sale_refused',
+        customer: c.customer,
+        item: c.wants,
+        quotedPrice: unitPrice,
+        reason: qtyOf(this.st, c.wants) > 0 ? 'cannot_afford' : 'no_stock',
+      })
+      this.active = null
+      return { ok: true, value: { sold: false, total: 0 } }
+    }
+
+    this.emit({
+      t: 'sale_made',
+      customer: c.customer,
+      item: c.wants,
+      qty: sellQty,
+      unitPrice,
+      cogs: peekCost(this.st, c.wants, sellQty) ?? 0,
+    })
+    this.active = null
+    return { ok: true, value: { sold: true, total: unitPrice * sellQty } }
+  }
+
   /** Send the customer away — you have not got it and cannot make it. */
   turnAway(reason = 'nothing to sell'): Result {
     const c = this.active

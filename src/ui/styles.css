@@ -199,6 +199,7 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .transcript .line-shopkeeper { color: var(--blue); padding-left: 1rem; }
 .transcript .line-shopkeeper::before, .transcript .line-shopkeeper::after { content: none; }
 .transcript .line-customer::before, .transcript .line-customer::after { content: none; }
+.transcript-closed { opacity: 0.85; border-style: dashed; }
 .line-thinking { color: var(--ink-faint); font-style: italic; font-family: var(--body) !important; font-size: 0.85rem !important; }
 
 .counter-actions { display: flex; gap: 6px; flex-wrap: wrap; }

@@ -184,3 +184,44 @@ describe('the engine, not the model, decides what happens', () => {
     expect(turn.lines.length).toBeGreaterThan(0)
   })
 })
+
+describe('the words and the till agree', () => {
+  it('sells the quantity the customer said they would take', async () => {
+    const { engine } = counterScene(9)
+    const c = engine.currentCustomer!
+    const before = engine.state.cash
+    // A price well above the fair band, but one the customer accepted out loud.
+    const turn = await takeTurn(engine, 'two bits each today', [], {
+      fetchImpl: mockFetch({
+        say: 'Two bits is fair. I will take two of them, please.',
+        proposal: { intent: 'agree_sale', qty: 2, unitPrice: 25 },
+        politeness: 0.5,
+        source: 'model',
+      }),
+    })
+    // Before this fix the demand curve re-judged the price and sold one,
+    // while the transcript still read "I will take two".
+    expect(turn.sold?.qty).toBe(2)
+    expect(engine.state.cash).toBe(before + 50)
+    expect(c).toBeDefined()
+  })
+
+  it('still refuses an outrageous price however agreeable the customer sounds', async () => {
+    const { engine } = counterScene(9)
+    const before = engine.state.cash
+    // The board is 30c and cost is 10c, so 30c is the ceiling anyway; remove
+    // the board so only the fairness guard is left standing.
+    const c = engine.currentCustomer!
+    engine.removePrice(c.wants)
+    const turn = await takeTurn(engine, 'they are five dollars each', [], {
+      fetchImpl: mockFetch({
+        say: 'Five dollars? Delighted!',
+        proposal: { intent: 'agree_sale', qty: 1, unitPrice: 500 },
+        politeness: 1,
+        source: 'model',
+      }),
+    })
+    expect(turn.sold).toBeUndefined()
+    expect(engine.state.cash).toBe(before)
+  })
+})
