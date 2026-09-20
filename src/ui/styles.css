@@ -281,6 +281,15 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .need { font-size: 0.75rem; padding: 0.1rem 0.4rem; background: var(--paper); border: 1px solid var(--rule); }
 .need.kit { border-style: dashed; }
 .need.short { color: var(--red); border-color: var(--red); }
+.shelves .shelf + .shelf { margin-top: 0.9rem; }
+.shelves h3 {
+  font-family: var(--type); font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--ink-faint); margin: 0 0 0.2rem;
+  border-bottom: 1px solid var(--rule); padding-bottom: 0.15rem;
+}
+.shelves .stock td { border-bottom: none; padding: 0.16rem 0.35rem; }
+.shelves .stock tr:nth-child(even) { background: var(--paper); }
+.shelves .unit { font-size: 0.72rem; width: 3.2rem; text-align: left; padding-left: 0.2rem; }
 .kit li, .orders li { display: flex; align-items: center; gap: 8px; padding: 0.35rem 0; border-bottom: 1px solid var(--rule); }
 .kit li span:first-child { flex: 1; }
 .order-missed { color: var(--red); }

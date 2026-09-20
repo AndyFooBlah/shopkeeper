@@ -2,15 +2,13 @@ import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
 import { qtyOf } from '../../sim/inventory'
 import { displayCost } from '../../sim/economy'
+import { CATEGORIES, shelfItems } from '../../content/categories'
 import { play } from '../sound'
 
 /** Stock, equipment and the work of making things. */
 export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () => void }) {
   const st = engine.state
   const w = engine.world
-  const raw = Object.keys(st.inventory).filter((i) => w.items[i]?.kind === 'raw')
-  const made = Object.keys(st.inventory).filter((i) => w.items[i]?.kind === 'finished')
-
   const known = st.knownRecipes.map((id) => w.recipes[id]).filter((r) => r !== undefined)
 
   return (
@@ -20,9 +18,7 @@ export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () =>
         {known.length === 0 && <p className="empty">You know no recipes yet.</p>}
         <ul className="recipes">
           {known.map((r) => {
-            const missingKit = r.equipment.filter(
-              (e) => !st.equipment.some((q) => q.item === e),
-            )
+            const missingKit = r.equipment.filter((e) => !st.equipment.some((q) => q.item === e))
             const short = r.inputs.filter((i) => qtyOf(st, i.item) < i.qty)
             const hours = r.hours * engine.cfg.time.productionSpeedMul
             const can = missingKit.length === 0 && short.length === 0 && hours <= engine.hoursLeft
@@ -31,7 +27,7 @@ export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () =>
                 <div className="recipe-head">
                   <strong>{r.name}</strong>
                   <span className="recipe-meta">
-                    makes {r.output.qty} · {hours.toFixed(1)}h
+                    makes {r.output.qty} &middot; {hours.toFixed(1)}h
                   </span>
                   <button
                     className="btn btn-small"
@@ -47,18 +43,12 @@ export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () =>
                 </div>
                 <div className="recipe-needs">
                   {r.inputs.map((i) => (
-                    <span
-                      key={i.item}
-                      className={qtyOf(st, i.item) < i.qty ? 'need short' : 'need'}
-                    >
+                    <span key={i.item} className={qtyOf(st, i.item) < i.qty ? 'need short' : 'need'}>
                       {i.qty} {w.items[i.item]?.name ?? i.item}
                     </span>
                   ))}
                   {r.equipment.map((e) => (
-                    <span
-                      key={e}
-                      className={missingKit.includes(e) ? 'need kit short' : 'need kit'}
-                    >
+                    <span key={e} className={missingKit.includes(e) ? 'need kit short' : 'need kit'}>
                       {w.items[e]?.name ?? e}
                     </span>
                   ))}
@@ -69,11 +59,7 @@ export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () =>
         </ul>
       </section>
 
-      <section className="panel">
-        <h2>Shelves</h2>
-        <StockTable engine={engine} ids={made} label="Made and ready" />
-        <StockTable engine={engine} ids={raw} label="Materials" />
-      </section>
+      <Shelves engine={engine} />
 
       <section className="panel">
         <h2>Equipment</h2>
@@ -101,24 +87,54 @@ export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () =>
   )
 }
 
-function StockTable({ engine, ids, label }: { engine: Engine; ids: string[]; label: string }) {
-  if (ids.length === 0) return <p className="empty">{label}: nothing.</p>
+/**
+ * The shelves.
+ *
+ * Grouped under fixed headings and alphabetical within each, so a row never
+ * moves because a number changed. Previously this walked the inventory object
+ * in insertion order, and since selling out deletes the entry entirely, buying
+ * more of something sent it to the bottom of the list — the goods shuffled
+ * themselves around every time trade happened.
+ *
+ * Goods you have none of are still listed, greyed, provided you know a recipe
+ * that wants them or they are on the sign board. A row reading `flour 0` is
+ * half a shopping list; a row that has vanished is a puzzle.
+ */
+function Shelves({ engine }: { engine: Engine }) {
+  const st = engine.state
+  const shelves = shelfItems(
+    engine.world,
+    Object.keys(st.inventory),
+    Object.keys(st.signBoard),
+    st.knownRecipes,
+  )
+  const used = CATEGORIES.filter((c) => shelves[c].length > 0)
+
   return (
-    <>
-      <h3>{label}</h3>
-      <table className="stock">
-        <tbody>
-          {ids.map((id) => (
-            <tr key={id}>
-              <td>{engine.world.items[id]?.name ?? id}</td>
-              <td className="num">{qtyOf(engine.state, id)}</td>
-              <td className="num cost">
-                {format(displayCost(engine.state, engine.world, id, 1) ?? 0)} each
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+    <section className="panel shelves">
+      <h2>Shelves</h2>
+      {used.length === 0 && <p className="empty">Nothing on them, and nothing you know to make.</p>}
+      {used.map((category) => (
+        <div key={category} className="shelf">
+          <h3>{category}</h3>
+          <table className="stock">
+            <tbody>
+              {shelves[category].map((item) => {
+                const have = qtyOf(st, item.id)
+                const cost = displayCost(st, engine.world, item.id, 1)
+                return (
+                  <tr key={item.id} className={have === 0 ? 'row-out' : undefined}>
+                    <td>{item.name}</td>
+                    <td className="num">{have === 0 ? '—' : have}</td>
+                    <td className="num muted unit">{item.unit === 'each' ? '' : item.unit}</td>
+                    <td className="num cost">{cost === null ? '' : `${format(cost)} each`}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </section>
   )
 }
