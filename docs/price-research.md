@@ -1,5 +1,9 @@
 # Price research: closing the `estimated` gaps
 
+> **The method distilled from this work lives in [`methodology.md`](methodology.md).**
+> This file is the working — every figure, where it came from, and what could
+> not be found. Read the methodology first if you are pricing a new setting.
+
 Research pass against digitised primary sources for the 29 items still carrying
 `source: 'estimated'` in `src/content/pool.ts`. Prices in **cents**, as integers.
 

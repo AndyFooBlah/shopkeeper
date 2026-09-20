@@ -4,9 +4,11 @@ A business-and-economics game for children. You inherit an empty general store
 in a small California town in 1883 and have one month to prove to the relative
 who gave it to you that you can run it.
 
-See [`docs/design.md`](docs/design.md) for the design, and
-[`docs/price-research.md`](docs/price-research.md) for where every historical
-price comes from.
+| Document | What it is |
+|---|---|
+| [`docs/design.md`](docs/design.md) | The design: what the game is, what it teaches, every decision and why |
+| [`docs/methodology.md`](docs/methodology.md) | **How to price a period and build a tech tree from it** — the method, the traps, and the checklist for porting to a new setting |
+| [`docs/price-research.md`](docs/price-research.md) | The working: every figure, its source, and the null results |
 
 ## Running it
 
