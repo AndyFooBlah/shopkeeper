@@ -352,6 +352,21 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .orders-due .orders li > span:first-child { flex: 1; min-width: 180px; }
 .order-late, .late-flag { color: var(--red); }
 .put-by { font-style: normal; font-size: 0.72rem; color: var(--blue); }
+.trade-today { font-size: 0.74rem; white-space: nowrap; }
+.sold-count { color: var(--green); }
+.walked-count { color: var(--red); }
+.spoken-for {
+  border: 2px dashed var(--blue); padding: 0.5rem 0.6rem; margin-bottom: 0.7rem;
+}
+.spoken-for .hint { margin: 0 0 0.35rem; }
+.spoken-for ul { list-style: none; margin: 0; padding: 0; }
+.spoken-for li {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 0.2rem 0; font-size: 0.85rem;
+}
+.spoken-for li > span { flex: 1; min-width: 190px; }
+.spoken-for em { font-style: normal; color: var(--ink-faint); }
+.spoken-for em.due-soon { color: var(--red); }
 .order-form { border-top: 2px solid var(--rule); margin-top: 0.7rem; padding-top: 0.6rem; }
 .order-fields { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 0.6rem; }
 .order-fields label { display: flex; flex-direction: column; gap: 2px; }

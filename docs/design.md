@@ -121,9 +121,11 @@ cost of a few cents of lamp oil.
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
-| Evening hours | 3 | 2.5 | 2 |
+| Evening hours | 3 | 3.5 | 4 |
 
-Work goes at 1.35× the hours by candlelight, no customers come, and the other
+**The evening must fit at least one batch at every difficulty, or the mechanic is a lie.** Measured against the pool, the first numbers did not: a medium batch took 2.77 hours of candle against 2.5 hours of evening, so the feature silently did nothing on two of three difficulties. Hard is hard because the town is thin, the equipment dear and the price tolerance tight — not because a button quietly has no effect.
+
+Work goes at 1.25× the hours by candlelight, no customers come, and the other
 shops are shut. Calibration: closing the hole and adding the evening roughly
 cancelled, which is the sign that the evening is a fair replacement rather than
 a giveaway.
@@ -299,6 +301,12 @@ Ingredient cost only — no amortised equipment share, which keeps the number ho
 
 What stays hidden is **what the town will bear**. That is the part that should require listening.
 
+### 8.1a Reading the town
+
+The fair band stays hidden. What does not is the **evidence** of it: the sign board shows, per item, how many bought and how many looked at the price and walked away today.
+
+> Playtesting found there was no legible way to tell the town thought a price too high — even on Easy. The band itself must stay hidden or the pricing decision evaporates, but a count of who walked is an observation a shopkeeper makes for themselves, and it is the thing that ought to teach the lesson. Two or more walking away from anything also brings a plain line: *"Some of the town looked at your prices today and thought better of it."*
+
 ### 8.2 The fair-price band
 
 The engine computes a theoretical cost for every item. The fair-price band is centred on **cost plus a working margin** — illustratively cost × 1.3–1.6, to be calibrated — *not* on break-even.
@@ -349,7 +357,11 @@ Three are written by the system and the player never edits them. The fourth is t
 2. **Financial ledger** — every expense and every sale, with ingredient cost beside each sale, running monthly and grand totals. This is the primary score.
 3. **Order book** — customer orders with due dates, and what has been **put by** for them.
 
-   Goods set aside for an order are counted separately from goods for sale, so the shelf can hold five shirts of which three are spoken for. Without it an order is sold out from under itself by the next customer through the door, and the player is punished for a promise they fully intended to keep. Putting by is the player's choice, reversible, and released automatically when the order is handed over or missed.
+   **Orders are filled first, automatically.** Whenever goods reach the shelf — made or bought — whatever is owed is set aside before anything goes up for sale, soonest due first. Goods put by are counted separately from goods for sale, so the shelf can hold eight pounds of rice of which six are spoken for.
+
+   > This began as a button the player had to press, and playtesting showed the obvious: a child who does not notice it loses orders to passers-by while the goods sit in plain sight. The default is now the safe one, and the interesting decision is the other way round.
+
+   The player may still sell what is put by, but has to choose **whose order** to take it from, and is told the customer's name and the day it falls due: *"6 lb of rice for Silas Ehrman, due day 3 — tomorrow."* Breaking a promise should be a decision about a person, not a shelf.
 
    A promise can also be **written down by hand**, from the counter, without the model proposing it. Playtesting found the failure this prevents: the model agreed to a future delivery, omitted the due date, the whole proposal was discarded as malformed — and the player was left having agreed to something with nothing in the book and the customer still standing there. Same principle as naming a price: the player can always do it deterministically. **Orders due must be surfaced at day-start and in the back room.** Forgetting an order should be a business failure, not a memory test.
 4. **Diary** — the player's own, and the only writable one. At the close of each day the model drafts a short first-person entry from what actually happened: *"Sold four loaves before noon. Mrs. Pascoe asked after a blue dress for Saturday and I have not the cloth for it."* The player may read it, edit it, rewrite it, or simply keep it.

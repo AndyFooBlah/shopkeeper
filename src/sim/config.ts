@@ -75,7 +75,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   medium: {
     economy: { customersPerDay: 25, conversationRate: 0.23, bandLow: 1.3, bandHigh: 1.6, tolerance: 0.5, equipmentPriceMul: 0.9 },
     demand: { concentration: 0.5, driftPerDay: 0.04 },
-    time: { workingHours: 11, productionSpeedMul: 0.85, eveningHours: 2.5 },
+    time: { workingHours: 11, productionSpeedMul: 0.85, eveningHours: 3.5 },
     resale: { ladder: true, gossip: true },
     interaction: { quickReplies: true },
     content: { sanitised: false },
@@ -83,7 +83,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   hard: {
     economy: { customersPerDay: 9, conversationRate: 0.4, bandLow: 1.35, bandHigh: 1.5, tolerance: 0.25, equipmentPriceMul: 1.25 },
     demand: { concentration: 0.3, driftPerDay: 0.08 },
-    time: { workingHours: 10, productionSpeedMul: 1.25, eveningHours: 2 },
+    time: { workingHours: 10, productionSpeedMul: 1.25, eveningHours: 4 },
     resale: { ladder: true, gossip: true },
     interaction: { quickReplies: false },
     content: { sanitised: false },
@@ -118,5 +118,15 @@ export function monthOf(day: number): number {
  * the honest way to have stock on the shelf in the morning, now that a
  * customer standing at the counter no longer waits an hour for a shirt.
  */
-export const CANDLELIGHT_SPEED_MUL = 1.35
+/**
+ * Working on after dark.
+ *
+ * The evening must reliably fit AT LEAST ONE batch at every difficulty, or the
+ * mechanic is a lie. Measured against the pool: it did not. At 1.35x and 2.5
+ * hours, a medium batch took 2.77 hours of candle and the evening fitted
+ * nothing at all; hard was worse. Hard is hard because the town is thin, the
+ * equipment dear and the price tolerance tight -- not because a feature
+ * silently does nothing.
+ */
+export const CANDLELIGHT_SPEED_MUL = 1.25
 export const LAMP_OIL_COST: Minor = 3

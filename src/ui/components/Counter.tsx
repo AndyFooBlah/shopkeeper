@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Engine } from '../../sim/engine'
 import { format, parsePrice } from '../../sim/money'
+import { availableQty } from '../../sim/inventory'
 import { describeQty } from '../../sim/naming'
 import { takeTurn } from '../../ai/conversation'
 import type { Utterance } from '../../ai/contract'
@@ -144,13 +145,56 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
   }
 
   const item = engine.world.items[c.wants]
-  const have = engine.stockOf(c.wants)
+  const have = availableQty(engine.state, c.wants)
+  /**
+   * Orders holding back stock this customer is asking for.
+   *
+   * Selling somebody's order out from under them is allowed, but it is a
+   * decision about a particular person and a particular day, so the player has
+   * to pick whose.
+   */
+  const spokenFor = have < c.qty ? engine.ordersHolding(c.wants) : []
 
   return (
     <section className="panel counter counter-busy">
       <h2>At the counter</h2>
 
       {exchange && <Transcript exchange={exchange} scroller={scroller} thinking={thinking} />}
+
+      {spokenFor.length > 0 && (
+        <div className="spoken-for">
+          <p className="hint">
+            {have === 0 ? 'None spare' : `Only ${have} spare`} — the rest are put by:
+          </p>
+          <ul>
+            {spokenFor.map((o) => {
+              const days = o.dueDay - engine.state.day
+              return (
+                <li key={o.id}>
+                  <span>
+                    <strong>{describeQty(item!, o.reserved)}</strong> for{' '}
+                    {engine.state.customers[o.customer]?.name ?? 'a customer'},{' '}
+                    <em className={days <= 1 ? 'due-soon' : undefined}>
+                      due day {o.dueDay}
+                      {days <= 0 ? ' — today' : days === 1 ? ' — tomorrow' : ` — in ${days} days`}
+                    </em>
+                  </span>
+                  <button
+                    className="btn btn-small"
+                    onClick={() => {
+                      engine.releaseOrderStock(o.id)
+                      play('thud')
+                      onChange()
+                    }}
+                  >
+                    Sell theirs anyway
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
 
       <div className="thought">
         {c.cost === null

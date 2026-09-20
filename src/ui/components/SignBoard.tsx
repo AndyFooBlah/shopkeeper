@@ -57,6 +57,16 @@ export function SignBoard({ engine, onChange }: { engine: Engine; onChange: () =
     onChange()
   }
 
+  /**
+   * How the town took to each price today.
+   *
+   * Not the fair band, which stays hidden, but the evidence of it. Playtesting
+   * found there was no legible way to tell the town thought a price too high;
+   * a count of who looked and walked is the observation a shopkeeper is meant
+   * to be making.
+   */
+  const resistance = engine.priceResistance()
+
   const stocked = Object.keys(st.inventory).filter((i) => qtyOf(st, i) > 0)
   const posted = Object.keys(st.signBoard)
   const items = [...new Set([...stocked, ...posted])].sort((a, b) =>
@@ -86,6 +96,7 @@ export function SignBoard({ engine, onChange }: { engine: Engine; onChange: () =
             <th className="num">Have</th>
             <th className="num">Costs you</th>
             <th className="num">Your price</th>
+            <th className="num">Today</th>
           </tr>
         </thead>
         <tbody>
@@ -137,11 +148,34 @@ export function SignBoard({ engine, onChange }: { engine: Engine; onChange: () =
                     onBlur={(e) => commit(id, e.target.value)}
                   />
                 </td>
+                <td className="num trade-today">
+                  {(() => {
+                    const r = resistance[id]
+                    if (!r || (r.sold === 0 && r.turnedAway === 0)) return '\u2014'
+                    return (
+                      <>
+                        {r.sold > 0 && <span className="sold-count">{r.sold} sold</span>}
+                        {r.turnedAway > 0 && (
+                          <span className="walked-count" title="looked at the price and left">
+                            {r.sold > 0 ? ' · ' : ''}
+                            {r.turnedAway} walked
+                          </span>
+                        )}
+                      </>
+                    )
+                  })()}
+                </td>
               </tr>
             )
           })}
         </tbody>
       </table>
+      {Object.values(resistance).some((r) => r.turnedAway >= 2) && (
+        <p className="counter-reply">
+          Some of the town looked at your prices today and thought better of it.
+          A price much above what a thing costs you will do that.
+        </p>
+      )}
       {rejected && (
         <p className="counter-reply">
           That is not a price I can read. Try something like <strong>25c</strong>,{' '}

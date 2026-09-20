@@ -4,7 +4,7 @@ import { generateGame } from '../../content/worldgen'
 import { STARTING_CASH, MONTHLY_RENT, DAYS_PER_MONTH, DIFFICULTIES } from '../config'
 import { netWorth } from '../score'
 import type { Difficulty, GameState } from '../types'
-import { addLot } from '../inventory'
+import { addLot, availableQty } from '../inventory'
 
 /** Engine.state is readonly by design; tests reach past it to set up edges. */
 const mutable = (e: Engine): GameState => e.state as GameState
@@ -639,19 +639,47 @@ describe('goods put by for an order', () => {
     return order.ok ? { engine, gen, st, order: order.value, item: c.wants } : null
   }
 
-  it('is not for sale over the counter', () => {
+  it('is put by the moment the order is taken, without being asked', () => {
     const scene = withOrder()
     if (!scene) return
-    const { engine, order, item } = scene
-    expect(engine.stockOf(item)).toBe(10)
-
-    const put = engine.setAsideForOrder(order.id)
-    expect(put.ok).toBe(true)
-    if (put.ok) expect(put.value.qty).toBe(5)
-
-    // The shelf still holds ten; only five of them may be sold.
+    const { engine, item } = scene
+    // Putting by used to be a button the player had to remember, and a child
+    // who did not notice it lost orders to passers-by.
     expect(engine.stockOf(item)).toBe(10)
     expect(engine.state.reserved[item]).toBe(5)
+    expect(availableQty(engine.state, item)).toBe(5)
+  })
+
+  it('is put by as goods arrive, soonest due first', () => {
+    const { engine, gen } = newGame(88)
+    engine.startDay()
+    const st = mutable(engine)
+    let c = engine.nextCustomer()
+    let guard = 300
+    while (!c && guard-- > 0) c = engine.nextCustomer()
+    if (!c) return
+    const item = c.wants
+
+    // Two promises, nothing on the shelf.
+    const soon = engine.takeOrder(item, 3, 20, st.day + 1)
+    engine.turnAway()
+    let c2 = engine.nextCustomer()
+    while (!c2 && guard-- > 0) c2 = engine.nextCustomer()
+    if (!c2) return
+    const later = engine.takeOrder(item, 3, 20, st.day + 5)
+    if (!soon.ok || !later.ok) return
+    expect(st.reserved[item] ?? 0).toBe(0)
+
+    // Four turn up. The nearer promise is filled first.
+    const supplier = gen.world.items[item]?.supplier
+    if (supplier) engine.buyCart(supplier, [{ item, qty: 4 }])
+    else addLot(st, item, { qty: 4, unitCost: 4, acquiredDay: st.day })
+    if ((st.reserved[item] ?? 0) === 0) return // not purchasable in this world
+
+    const a = st.orders.find((o) => o.id === soon.value.id)!
+    const b = st.orders.find((o) => o.id === later.value.id)!
+    expect(a.reserved).toBe(3)
+    expect(b.reserved).toBe(1)
   })
 
   it('stops the next customer buying the order out from under itself', () => {
@@ -676,21 +704,36 @@ describe('goods put by for an order', () => {
     expect(st.reserved[item]).toBe(5)
   })
 
-  it('will not put by more than there is, or more than the order needs', () => {
+  it('never puts by more than the order needs', () => {
     const scene = withOrder(82)
     if (!scene) return
-    const { engine, order } = scene
-    const put = engine.setAsideForOrder(order.id, 99)
-    expect(put.ok).toBe(true)
-    if (put.ok) expect(put.value.qty).toBe(5) // the order is only for five
-    expect(engine.setAsideForOrder(order.id).ok).toBe(false)
+    const { engine, order, item } = scene
+    // Already filled automatically; there is nothing more to put by.
+    expect(engine.state.orders[0]!.reserved).toBe(5)
+    expect(engine.setAsideForOrder(order.id, 99).ok).toBe(false)
+    expect(engine.state.reserved[item]).toBe(5)
+  })
+
+  it('can be sold off a named order, part or all', () => {
+    const scene = withOrder(89)
+    if (!scene) return
+    const { engine, order, item } = scene
+    expect(engine.ordersHolding(item).map((o) => o.id)).toEqual([order.id])
+
+    const some = engine.releaseOrderStock(order.id, 2)
+    expect(some.ok).toBe(true)
+    if (some.ok) expect(some.value.qty).toBe(2)
+    expect(engine.state.reserved[item]).toBe(3)
+    expect(availableQty(engine.state, item)).toBe(7)
+
+    expect(engine.releaseOrderStock(order.id).ok).toBe(true)
+    expect(engine.state.reserved[item] ?? 0).toBe(0)
   })
 
   it('can be put back on the shelf', () => {
     const scene = withOrder(83)
     if (!scene) return
     const { engine, order, item } = scene
-    engine.setAsideForOrder(order.id)
     expect(engine.releaseOrderStock(order.id).ok).toBe(true)
     expect(engine.state.reserved[item] ?? 0).toBe(0)
   })
@@ -699,7 +742,6 @@ describe('goods put by for an order', () => {
     const scene = withOrder(84)
     if (!scene) return
     const { engine, order, item } = scene
-    engine.setAsideForOrder(order.id)
     expect(engine.fulfilOrder(order.id).ok).toBe(true)
     expect(engine.state.reserved[item] ?? 0).toBe(0)
     expect(engine.stockOf(item)).toBe(5)
@@ -708,8 +750,7 @@ describe('goods put by for an order', () => {
   it('goes back on the shelf if the order is missed', () => {
     const scene = withOrder(85)
     if (!scene) return
-    const { engine, order, item, st } = scene
-    engine.setAsideForOrder(order.id)
+    const { engine, item, st } = scene
     // Let the due day go by.
     engine.endDay()
     for (let d = 0; d < 4; d++) {
@@ -724,8 +765,7 @@ describe('goods put by for an order', () => {
   it('cannot be eaten by the back room', () => {
     const scene = withOrder(86)
     if (!scene) return
-    const { engine, gen, order, item, st } = scene
-    engine.setAsideForOrder(order.id)
+    const { engine, gen, item, st } = scene
     // A recipe that wants the very thing put by should not be able to take it.
     const recipe = Object.values(gen.world.recipes).find((r) =>
       r.inputs.some((i) => i.item === item),
@@ -745,10 +785,63 @@ describe('goods put by for an order', () => {
   it('survives a save', () => {
     const scene = withOrder(87)
     if (!scene) return
-    const { engine, gen, order, item } = scene
-    engine.setAsideForOrder(order.id)
+    const { engine, gen, item } = scene
     const restored = Engine.restore(engine.save(), gen.world)
     expect(restored.state.reserved[item]).toBe(5)
     expect(restored.state.orders[0]!.reserved).toBe(5)
+  })
+})
+
+describe('reading the town on price', () => {
+  it('counts who bought and who walked, per item, today', () => {
+    const { engine } = newGame(91)
+    engine.startDay()
+    const st = mutable(engine)
+    let c = engine.nextCustomer()
+    let guard = 300
+    while (!c && guard-- > 0) c = engine.nextCustomer()
+    if (!c) return
+
+    const item = c.wants
+    addLot(st, item, { qty: 200, unitCost: 2, acquiredDay: 1 })
+    // Well above the fair band for a 2c good: some will walk.
+    engine.postPrice(item, 40)
+    engine.quote(40)
+
+    let served = 0
+    c = engine.nextCustomer()
+    while (c && served < 30) {
+      if (c.wants === item) engine.quote(40)
+      else engine.turnAway()
+      served++
+      c = engine.nextCustomer()
+    }
+
+    const r = engine.priceResistance()
+    const row = r[item]
+    expect(row).toBeDefined()
+    // The fair band stays hidden; what shows is that people looked and left.
+    expect(row!.turnedAway + row!.sold).toBeGreaterThan(0)
+  })
+
+  it('reports nothing before the shop has traded', () => {
+    const { engine } = newGame(92)
+    engine.startDay()
+    expect(Object.keys(engine.priceResistance())).toHaveLength(0)
+  })
+
+  it('is per day, not cumulative', () => {
+    const { engine } = newGame(93)
+    engine.startDay()
+    let c = engine.nextCustomer()
+    let guard = 200
+    while (c && guard-- > 0) {
+      engine.turnAway()
+      c = engine.nextCustomer()
+    }
+    engine.endDay()
+    engine.startDay()
+    // A fresh day starts from nothing, whatever yesterday looked like.
+    expect(Object.keys(engine.priceResistance())).toHaveLength(0)
   })
 })

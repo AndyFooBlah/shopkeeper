@@ -253,6 +253,19 @@ export function Town({
                   Not enough of the day left to walk there and back.
                 </p>
               )}
+              {enoughDay && hours > engine.hoursLeft / 2 && (
+                /**
+                 * The walk is the expensive part.
+                 *
+                 * Hours, not money, are what a one-person shop runs out of, and
+                 * a player can lose a morning to three small errands without
+                 * noticing. Better to say so while the basket is still open.
+                 */
+                <p className="counter-reply">
+                  This walk is {hours.toFixed(1)} of the {engine.hoursLeft.toFixed(1)} hours
+                  you have left. Worth filling the basket while you are here.
+                </p>
+              )}
 
               <div className="basket-actions">
                 <button

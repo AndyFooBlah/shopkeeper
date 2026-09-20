@@ -454,6 +454,7 @@ export class Engine {
     const trip = this.spendHours(sup.travelHours * 2, `Trip to ${sup.name}`, true)
     if (!trip.ok) return trip
     this.emit({ t: 'supplies_bought', supplier, lines: priced, total })
+    for (const line of priced) this.fillOrdersFrom(line.item)
     return done
   }
 
@@ -506,7 +507,15 @@ export class Engine {
     const trip = this.spendHours(hours, `Trip to ${sup.name}`, true)
     if (!trip.ok) return trip
 
-    if (priced.length > 0) this.emit({ t: 'supplies_bought', supplier, lines: priced, total: priced.reduce((n, l) => n + l.unitPrice * l.qty, 0) })
+    if (priced.length > 0) {
+      this.emit({
+        t: 'supplies_bought',
+        supplier,
+        lines: priced,
+        total: priced.reduce((n, l) => n + l.unitPrice * l.qty, 0),
+      })
+      for (const line of priced) this.fillOrdersFrom(line.item)
+    }
     for (const k of kit) this.emit({ t: 'equipment_bought', item: k.item, price: k.price })
     return { ok: true, value: { total, hours } }
   }
@@ -615,6 +624,7 @@ export class Engine {
       qty,
       unitCost: Math.round(cost / qty),
     })
+    this.fillOrdersFrom(recipe.output.item)
     return done
   }
 
@@ -881,12 +891,60 @@ export class Engine {
       status: 'open',
     }
     this.emit({ t: 'order_placed', order })
+    this.fillOrdersFrom(item)
     this.active = null
     return { ok: true, value: order }
   }
 
   /**
-   * Put goods by for an order.
+   * Fill the order book first.
+   *
+   * Whenever goods arrive on the shelf -- made or bought -- whatever is owed
+   * is set aside before anything goes up for sale, soonest due first. Putting
+   * by used to be a button the player had to remember, and a child who did not
+   * notice it lost orders to passers-by while the goods sat in plain sight.
+   * The player can still sell what is put by, but has to decide to.
+   */
+  private fillOrdersFrom(item: ItemId): void {
+    const owing = this.st.orders
+      .filter((o) => o.status === 'open' && o.item === item && o.reserved < o.qty)
+      .sort((a, b) => a.dueDay - b.dueDay)
+
+    for (const order of owing) {
+      const free = availableQty(this.st, item)
+      if (free <= 0) return
+      const put = Math.min(order.qty - order.reserved, free)
+      if (put > 0) this.emit({ t: 'stock_set_aside', orderId: order.id, item, qty: put })
+    }
+  }
+
+  /** Which open orders are holding stock of this item, soonest due first. */
+  ordersHolding(item: ItemId): Order[] {
+    return this.st.orders
+      .filter((o) => o.status === 'open' && o.item === item && o.reserved > 0)
+      .sort((a, b) => a.dueDay - b.dueDay)
+  }
+
+  /**
+   * How the town has taken to the prices today.
+   *
+   * Not the fair band -- that stays hidden -- but the evidence of it: how many
+   * people looked at a price and walked. Reading that off the sign board is
+   * how a shopkeeper is meant to learn they are charging too much.
+   */
+  priceResistance(day = this.st.day): Record<ItemId, { turnedAway: number; sold: number }> {
+    const out: Record<ItemId, { turnedAway: number; sold: number }> = {}
+    const row = (item: ItemId) => (out[item] ??= { turnedAway: 0, sold: 0 })
+    for (const { day: d, event } of this.log) {
+      if (d !== day) continue
+      if (event.t === 'sale_refused' && event.reason === 'too_dear') row(event.item).turnedAway += 1
+      if (event.t === 'sale_made') row(event.item).sold += 1
+    }
+    return out
+  }
+
+  /**
+   * Put goods by for an order, by hand.
    *
    * Stock and reservations are counted separately, so a shelf can hold five
    * shirts of which three are spoken for. Without it an order is sold out from
@@ -907,13 +965,20 @@ export class Engine {
     return { ok: true, value: { qty: put } }
   }
 
-  /** Put reserved goods back on the shelf for anyone to buy. */
-  releaseOrderStock(orderId: OrderId): Result {
+  /**
+   * Put reserved goods back on the shelf for anyone to buy.
+   *
+   * Deliberately per-order: selling somebody's order out from under them is a
+   * decision about a particular person and a particular day, not a general
+   * loosening of the shelf.
+   */
+  releaseOrderStock(orderId: OrderId, qty?: number): Result<{ qty: number }> {
     const order = this.st.orders.find((o) => o.id === orderId)
     if (!order) return fail('No such order.')
     if (order.reserved <= 0) return fail('Nothing is put by for that.')
-    this.emit({ t: 'stock_released', orderId, item: order.item, qty: order.reserved })
-    return done
+    const give = Math.min(order.reserved, Math.max(1, qty ?? order.reserved))
+    this.emit({ t: 'stock_released', orderId, item: order.item, qty: give })
+    return { ok: true, value: { qty: give } }
   }
 
   fulfilOrder(orderId: OrderId): Result {
