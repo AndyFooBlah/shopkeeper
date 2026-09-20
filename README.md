@@ -30,6 +30,25 @@ variable, appears in the output.
 Without a key the game still plays: prices typed at the counter are understood
 deterministically and the customers fall back to scripted lines.
 
+## Deploying
+
+`npm run build` produces a portable static bundle, and `server/index.ts` is a
+framework-free Node process that serves it alongside the API proxy. It reads
+`PORT` from the environment, so Cloud Run, Fly, Render or a plain VM all work
+without changes. There is a `Dockerfile`; the key is supplied at run time and
+never baked into the image.
+
+```bash
+npm run serve            # the production server locally
+npm run deploy:cloudrun  # needs the key in Secret Manager as `gemini-key`
+```
+
+**Nothing is deployed publicly yet, on purpose.** The design treats content
+curation as a blocker for public launch, not a nice-to-have: 1880s California
+runs straight into the Chinese Exclusion Act and a good deal else, and Easy
+mode's curated name, customer and headline sets are not finished. The build is
+ready; the content policy is not.
+
 ## Scripts
 
 | | |
@@ -39,6 +58,7 @@ deterministically and the customers fall back to scripted lines.
 | `npm run calibrate` | The full difficulty sweep (`SEEDS=200 npm run calibrate` for a deeper one) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run build` | Portable static bundle in `dist/` |
+| `npm run serve` | The production server (static + API) on `PORT` |
 
 ## Layout
 
