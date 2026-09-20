@@ -174,6 +174,27 @@ Haggling with suppliers is a later Hard-mode feature.
 
 A consequence for the UI: the ledger must **summarise over-the-counter trade by day**, not print a line per sale. A well-run Easy month produces over six hundred sales.
 
+### 6.4b Living above the shop
+
+The room upstairs comes with the lease, but the player still has to eat. Once a week the shop's own keep comes out of the drawer: food, and every other week something like soap, firewood, candles or lamp oil.
+
+**The player does not control this.** It happens on its own and adapts to how the shop is doing, judged on both the cash in the drawer and whether the shop is keeping pace with what the aunt is expecting.
+
+| Tier | When | Roughly |
+|---|---|---|
+| Scrimping | behind the pace, or cash under two months' rent | ~28c/week — beans, cornmeal, salt |
+| Plain | just short of pace | ~50c/week — beans, flour, potatoes, lard |
+| Comfortable | on pace | ~76c/week — salt pork, eggs, butter, a little coffee |
+| Well | comfortably ahead | ~120c/week — beef, butter, proper coffee, fresh produce |
+
+Someone behind the pace eats beans **even if they happen to be holding money**, because they are going to need it.
+
+> This is deliberately small — at most about 80% of one month's rent across a whole month, and usually far less. The point is to complete the picture of a young person running a business on their own, not to add another thing to lose to. It also self-balances: a struggling player automatically scrimps exactly when they need to, which softens the cost at the moment it would hurt most.
+
+Going hungry is **not** a way to lose the shop. If even the cheapest week is unaffordable the player spends what they have. The rent is the only thing that can end them.
+
+Fresh produce appears only in the better tiers and follows the calendar: the game opens in September 1883 and runs to November, so the basket walks from peaches through apples and squash to stored apples going soft. (Which also puts the Day of Two Noons, 18 November 1883, in the third month of a full playthrough.)
+
 ### 6.5 Spoilage and seasonality
 
 Perishables (apples, butter, eggs, baked goods) spoil. Without this, the correct play is to buy everything at once and inventory decisions vanish.
@@ -501,6 +522,7 @@ Phased position:
 | Constrained interaction in Easy, free typing in Hard; speech later |
 | Suppliers via a town map with fixed, binding sign boards |
 | The player's own sign board binds prices |
+| The player's own keep comes out weekly, adapts to how the shop is doing, and is never something they control |
 | Content open-ended in development; curated for Easy; hard guardrails before public launch |
 | State browser-local in phase 1; Firestore later |
 | Project name is **Shopkeeper**; React; portable static build with deployment target unfixed |
