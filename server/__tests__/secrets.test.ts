@@ -111,6 +111,29 @@ describe('model output is data, not truth', () => {
     }
   })
 
+  it('reads a price given in dollars as cents', () => {
+    // The live model, asked about "two bits", answered unitPrice 0.25. Rounding
+    // that would silently give zero and the sale would never happen.
+    const r = normalise({
+      say: 'Two bits is fair.', politeness: 0,
+      proposal: { intent: 'agree_sale', qty: 2, unitPrice: 0.25 },
+    })
+    expect(r.proposal).toEqual({ intent: 'agree_sale', qty: 2, unitPrice: 25 })
+
+    const dollar = normalise({
+      say: 'x', politeness: 0,
+      proposal: { intent: 'agree_sale', qty: 1, unitPrice: 1.5 },
+    })
+    expect(dollar.proposal).toEqual({ intent: 'agree_sale', qty: 1, unitPrice: 150 })
+
+    // A whole number is already cents and must be left alone.
+    const plain = normalise({
+      say: 'x', politeness: 0,
+      proposal: { intent: 'agree_sale', qty: 1, unitPrice: 25 },
+    })
+    expect(plain.proposal).toEqual({ intent: 'agree_sale', qty: 1, unitPrice: 25 })
+  })
+
   it('rejects negative and non-numeric quantities', () => {
     expect(
       normalise({ say: 'hi', politeness: 0, proposal: { intent: 'agree_sale', qty: -5, unitPrice: 10 } })

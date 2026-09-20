@@ -28,9 +28,12 @@ const RESPONSE_SCHEMA = {
       type: 'object',
       properties: {
         intent: { type: 'string', enum: ['agree_sale', 'place_order', 'decline', 'none'] },
-        qty: { type: 'number' },
-        unitPrice: { type: 'number' },
-        dueInDays: { type: 'number' },
+        qty: { type: 'integer' },
+        unitPrice: {
+          type: 'integer',
+          description: 'Price per item as a WHOLE NUMBER OF CENTS. 25 means twenty-five cents. Never dollars, never a decimal.',
+        },
+        dueInDays: { type: 'integer' },
       },
       required: ['intent'],
     },
@@ -54,7 +57,22 @@ export async function converse(
       contents: [{ role: 'user', parts: [{ text: userPrompt(req) }] }],
       generationConfig: {
         temperature: 0.85,
-        maxOutputTokens: 300,
+        /**
+         * Thinking off.
+         *
+         * Measured on gemini-3.8-flash: left on, a single counter exchange
+         * burned 229 thinking tokens against 52 of actual output and took
+         * 1.94s; with the budget at zero the same exchange cost 89 tokens
+         * total and took 1.35s. A child at a counter should not wait two
+         * seconds for "I'll take two", and this is not a task that needs
+         * deliberation.
+         *
+         * Do NOT reach for thinkingLevel: 'MINIMAL' instead. It is rejected
+         * here and returns an empty candidate with no finishReason, which
+         * reads like a network fault rather than a config error.
+         */
+        thinkingConfig: { thinkingBudget: 0 },
+        maxOutputTokens: 400,
         responseMimeType: 'application/json',
         responseSchema: RESPONSE_SCHEMA,
       },
@@ -102,16 +120,28 @@ export function normalise(raw: unknown): ConverseResponse {
   const num = (v: unknown): number | null =>
     typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null
 
+  /**
+   * Prices are whole cents, but the model sometimes answers in dollars: asked
+   * about "two bits" it returned unitPrice 0.25 rather than 25. A fractional
+   * value can only be dollars, since there is nothing smaller than a cent, so
+   * it is scaled rather than rounded away to zero. Caught by talking to the
+   * real model; the mocked tests could never have found it.
+   */
+  const cents = (v: unknown): number | null => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null
+    return Number.isInteger(v) ? v : Math.round(v * 100)
+  }
+
   if (p && typeof p.intent === 'string') {
     if (p.intent === 'agree_sale') {
       const qty = num(p.qty)
-      const unitPrice = num(p.unitPrice)
+      const unitPrice = cents(p.unitPrice)
       if (qty !== null && unitPrice !== null && qty > 0 && unitPrice >= 0) {
         proposal = { intent: 'agree_sale', qty, unitPrice }
       }
     } else if (p.intent === 'place_order') {
       const qty = num(p.qty)
-      const unitPrice = num(p.unitPrice)
+      const unitPrice = cents(p.unitPrice)
       const dueInDays = num(p.dueInDays)
       if (qty !== null && unitPrice !== null && dueInDays !== null && qty > 0 && dueInDays > 0) {
         proposal = {

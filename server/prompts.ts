@@ -48,7 +48,9 @@ You must reply with JSON only, in this exact shape:
   {"intent":"decline"}  - you are not buying today
   {"intent":"none"}     - nothing is settled yet; you are still talking
 
-Only use "agree_sale" when the shopkeeper has named a price in this conversation and you accept it. unitPrice must be exactly the number of cents they said, per item.
+Only use "agree_sale" when the shopkeeper has named a price in this conversation and you accept it.
+
+PRICES ARE WHOLE CENTS. unitPrice must be an integer count of cents, exactly matching what the shopkeeper said, per single item. Two bits is 25. Half a dollar is 50. A dollar and a quarter is 125. Never write a price in dollars and never use a decimal point.
 
 "politeness" is your judgement of how civilly the shopkeeper just spoke to you, from -1 (rude, curt, insulting) through 0 (plain and businesslike) to 1 (notably warm and courteous). Judge their manner, not their prices.`
 }
