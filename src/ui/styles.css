@@ -317,7 +317,11 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .shop-visit .counter-view { margin-top: 0; }
 .in-cart { background: var(--paper-3); }
 .qty-stepper { display: flex; align-items: center; gap: 4px; }
-.qty-shown { font-family: var(--type); min-width: 22px; text-align: center; }
+.qty-field {
+  font-family: var(--type); width: 46px; text-align: center;
+  padding: 0.15rem 0.2rem; border-width: 1px;
+}
+.qty-field::placeholder { color: var(--ink-faint); opacity: 0.4; }
 .basket-panel { position: sticky; top: 12px; }
 .basket-full { border-color: var(--gold); }
 .basket-lines { width: 100%; border-collapse: collapse; font-size: 0.88rem; }

@@ -161,10 +161,49 @@ export function Town({
                   </span>
                   <span className="cat-price">{format(price)}</span>
                   <span className="qty-stepper">
-                    <button className="btn btn-small" onClick={() => bump(g.id, -1)} disabled={inCart === 0} aria-label={`One fewer ${g.name}`}>
+                    <button
+                      className="btn btn-small"
+                      onClick={() => bump(g.id, -1)}
+                      disabled={inCart === 0}
+                      aria-label={`One fewer ${g.name}`}
+                    >
                       &minus;
                     </button>
-                    <span className="qty-shown">{inCart}</span>
+                    <input
+                      className="qty-field"
+                      inputMode="numeric"
+                      aria-label={`How many ${g.plural ?? g.name}`}
+                      /**
+                       * Empty rather than 0 when there are none.
+                       *
+                       * A field showing a 0 that will not delete is baffling:
+                       * typing 1 beside it gives 10 and a child has bought ten
+                       * of something by accident. Blank means none, and the
+                       * text is selected on focus so a typed digit replaces
+                       * what is there instead of joining it.
+                       */
+                      value={inCart === 0 ? '' : String(inCart)}
+                      placeholder="0"
+                      onFocus={(ev) => ev.currentTarget.select()}
+                      onChange={(ev) => {
+                        const digits = ev.target.value.replace(/[^0-9]/g, '').slice(0, 3)
+                        const max = g.kind === 'equipment' ? 1 : 999
+                        setOrder((o) => ({
+                          ...o,
+                          [g.id]: digits === '' ? 0 : Math.min(max, Number(digits)),
+                        }))
+                      }}
+                      onKeyDown={(ev) => {
+                        if (ev.key === 'ArrowUp') {
+                          ev.preventDefault()
+                          bump(g.id, 1, g.kind === 'equipment' ? 1 : 999)
+                        }
+                        if (ev.key === 'ArrowDown') {
+                          ev.preventDefault()
+                          bump(g.id, -1)
+                        }
+                      }}
+                    />
                     <button
                       className="btn btn-small"
                       onClick={() => bump(g.id, 1, g.kind === 'equipment' ? 1 : 999)}
