@@ -84,3 +84,27 @@ describe('the verdict letter', () => {
     }
   })
 })
+
+describe('both letters come from the same person', () => {
+  it('the verdict is signed by whoever left you the shop', async () => {
+    const { generateLetter } = await import('../letter')
+    for (let seed = 0; seed < 40; seed++) {
+      const opening = generateLetter(seed, 'Jane', 'Bodie', "Jane's Store")
+      const verdict = generateVerdict({
+        ...base, seed, outcome: 'narrow', opinion: 'fair', netWorth: 50100,
+      })
+      // An aunt does not become an uncle between the first letter and the last.
+      expect(verdict.signoff, `seed ${seed}`).toBe(opening.signoff)
+    }
+  })
+
+  it('the voice still varies between seeds', () => {
+    const signoffs = new Set(
+      Array.from({ length: 30 }, (_, seed) =>
+        generateVerdict({ ...base, seed, outcome: 'narrow', opinion: 'fair', netWorth: 50100 })
+          .signoff,
+      ),
+    )
+    expect(signoffs.size).toBeGreaterThan(5)
+  })
+})

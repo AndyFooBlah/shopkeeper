@@ -269,7 +269,10 @@ export class Engine {
       if (!passed) {
         this.emit({
           t: 'game_lost',
-          reason: 'At the end of the first month the shop was worth less than the aunt left you.',
+          // The engine does not know who wrote the letter, so it does not
+          // name them. Saying "the aunt" here contradicted a game whose
+          // shop had been left by an uncle.
+          reason: 'At the end of the first month the shop was worth less than you were left.',
         })
       }
     }

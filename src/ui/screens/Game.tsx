@@ -94,7 +94,7 @@ export function GameScreen({
 
       {st.status === 'month1_passed' && (
         <div className="banner banner-won">
-          <strong>The shop is yours.</strong> Trading on past the aunt's month.
+          <strong>The shop is yours.</strong> Trading on past the first month.
         </div>
       )}
 

@@ -39,6 +39,19 @@ const WARNINGS = [
   'Do not let the shelves eat all your money.',
 ]
 
+/**
+ * Who wrote to you.
+ *
+ * Both letters must come from the SAME person: the verdict used its own
+ * seeded stream and so could arrive from an uncle when the shop had been left
+ * to you by an aunt.
+ */
+export function pickRelative(seed: number): { relation: string; sign: string; name: string } {
+  const rng = new Rng(seed)
+  const rel = rng.pick(RELATIVES)
+  return { relation: rel.title, sign: rel.sign, name: rng.pick(rel.names) }
+}
+
 export interface Letter {
   from: string
   relation: string
@@ -47,14 +60,15 @@ export interface Letter {
 }
 
 export function generateLetter(seed: number, playerName: string, town: string, shopName: string): Letter {
-  const rng = new Rng(seed)
-  const rel = rng.pick(RELATIVES)
-  const name = rng.pick(rel.names)
+  const who = pickRelative(seed)
+  // A separate stream for the flavour, so the writer stays fixed while the
+  // ailments and the parting advice vary.
+  const rng = new Rng(seed ^ 0x10e5)
 
   return {
-    from: name,
-    relation: rel.title,
-    signoff: `${rel.sign}, ${name}`,
+    from: who.name,
+    relation: who.relation,
+    signoff: `${who.sign}, ${who.name}`,
     body: [
       `My dear ${playerName},`,
       `By the time this reaches you I shall have handed in the keys. I have kept the shop at ${town} for thirty-one years and ${rng.pick(AILMENTS)}, so it is yours now if you will have it.`,
@@ -153,9 +167,8 @@ export interface VerdictInput {
 }
 
 export function generateVerdict(input: VerdictInput): Verdict {
+  const who = pickRelative(input.seed)
   const rng = new Rng(input.seed ^ 0x5ee5)
-  const rel = rng.pick(RELATIVES)
-  const name = rng.pick(rel.names)
   const diff = input.netWorth - input.startedWith
 
   const body: string[] = [`My dear ${input.playerName},`, rng.pick(OPENERS[input.outcome])]
@@ -190,7 +203,7 @@ export function generateVerdict(input: VerdictInput): Verdict {
           ? 'The month is up'
           : 'The shop is yours',
     body,
-    signoff: `${rel.sign}, ${name}`,
+    signoff: `${who.sign}, ${who.name}`,
     townLine: TOWN_LINES[input.opinion],
   }
 }
