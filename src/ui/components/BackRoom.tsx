@@ -4,15 +4,30 @@ import { qtyOf } from '../../sim/inventory'
 import { displayCost } from '../../sim/economy'
 import { CATEGORIES, shelfItems } from '../../content/categories'
 import { play } from '../sound'
+import { WaitingNotice } from './WaitingNotice'
 
 /** Stock, equipment and the work of making things. */
-export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () => void }) {
+export function BackRoom({
+  engine,
+  onChange,
+  onGoToCounter,
+}: {
+  engine: Engine
+  onChange: () => void
+  onGoToCounter: () => void
+}) {
   const st = engine.state
   const w = engine.world
   const known = st.knownRecipes.map((id) => w.recipes[id]).filter((r) => r !== undefined)
+  const waiting = engine.currentCustomer ?? engine.waitingCustomer()
 
   return (
     <div className="backroom">
+      {waiting && (
+        <div className="backroom-wide">
+          <WaitingNotice engine={engine} onGoToCounter={onGoToCounter} />
+        </div>
+      )}
       <section className="panel">
         <h2>Making</h2>
         {known.length === 0 && <p className="empty">You know no recipes yet.</p>}
@@ -21,7 +36,8 @@ export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () =>
             const missingKit = r.equipment.filter((e) => !st.equipment.some((q) => q.item === e))
             const short = r.inputs.filter((i) => qtyOf(st, i.item) < i.qty)
             const hours = r.hours * engine.cfg.time.productionSpeedMul
-            const can = missingKit.length === 0 && short.length === 0 && hours <= engine.hoursLeft
+            const can =
+              !waiting && missingKit.length === 0 && short.length === 0 && hours <= engine.hoursLeft
             return (
               <li key={r.id} className={can ? '' : 'recipe-blocked'}>
                 <div className="recipe-head">

@@ -94,18 +94,10 @@ export function runGame(
     const started = engine.startDay()
     if (!started.ok || isLost()) break
 
-    // --- morning: decide what to do with the day
-    if (strategy.lines > 0) {
-      const shoppingDay = d % 3 === 1
-      if (d > strategy.listenDays) invest()
-      if (shoppingDay) restock()
-      makeThings()
-      postPrices()
-    }
-
-    // --- the counter
-    let c = engine.nextCustomer()
-    while (c) {
+    /** Deal with whoever is at the counter. */
+    const serveOne = (): boolean => {
+      const c = engine.nextCustomer()
+      if (!c) return false
       const posted = engine.state.signBoard[c.wants]
       const have = engine.stockOf(c.wants)
       if (posted === undefined || have === 0) {
@@ -116,7 +108,42 @@ export function runGame(
         const res = engine.quote(posted, Math.min(c.qty, have))
         if (res.ok && res.value.sold && firstSaleDay === undefined) firstSaleDay = d
       }
-      c = engine.nextCustomer()
+      return true
+    }
+
+    // --- the day, worked and served in turn
+    //
+    // Work in the back room stops when somebody comes to the counter, so a
+    // player cannot plan the whole morning and then serve: they bake a batch,
+    // break off to sell something, and go back. The bot has to do the same or
+    // it simply jams the first time the bell goes.
+    if (strategy.lines > 0) {
+      const shoppingDay = d % 3 === 1
+      /** Clear the counter first, then get on with it. */
+      const afterServing = (job: () => void) => {
+        let guard = 40
+        while (engine.waitingCustomer() && guard-- > 0) serveOne()
+        job()
+      }
+
+      if (d > strategy.listenDays) afterServing(invest)
+      if (shoppingDay) afterServing(restock)
+
+      // Bake a batch, break off to sell something, go back to the batch.
+      let guard = 160
+      while (guard-- > 0) {
+        if (engine.waitingCustomer()) {
+          serveOne()
+          continue
+        }
+        if (!makeOneBatch()) break
+      }
+      afterServing(postPrices)
+    }
+
+    // --- whoever is left before the light goes
+    while (serveOne()) {
+      /* keep going until the day is out */
     }
 
     engine.endDay()
@@ -232,18 +259,28 @@ export function runGame(
   }
 
   /**
-   * Spend the day's hours on the best-paying work, and stop at what the town
-   * will actually take -- overproducing ties up capital in goods nobody has
-   * asked for, which is its own way to lose.
+   * One batch of whatever is thinnest against what the town has been taking.
+   *
+   * A single batch at a time rather than a whole morning's work, because the
+   * bell can go at any point and the back room stops when it does. Returns
+   * false when there is nothing worth making, which ends the working part of
+   * the day. Stopping at observed demand matters too: overproducing ties up
+   * capital in goods nobody has asked for, which is its own way to lose.
    */
-  function makeThings(): void {
-    for (const r of readyRecipes()) {
-      const target = Math.ceil(Math.max(perDay(r.output.item) * 3, r.output.qty))
-      let guard = 40
-      while (engine.stockOf(r.output.item) < target && guard-- > 0) {
-        if (!engine.produce(r.id, 1).ok) break
-      }
+  function makeOneBatch(): boolean {
+    const candidates = readyRecipes()
+      .map((r) => ({
+        r,
+        target: Math.ceil(Math.max(perDay(r.output.item) * 3, r.output.qty)),
+        have: engine.stockOf(r.output.item),
+      }))
+      .filter((x) => x.have < x.target)
+      .sort((a, b) => a.have / Math.max(1, a.target) - b.have / Math.max(1, b.target))
+
+    for (const { r } of candidates) {
+      if (engine.produce(r.id, 1).ok) return true
     }
+    return false
   }
 
   function postPrices(): void {

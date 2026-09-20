@@ -161,9 +161,9 @@ export function GameScreen({
             {engine.ordersDue().length} order{engine.ordersDue().length === 1 ? '' : 's'} owed
           </button>
         )}
-        {engine.currentCustomer && view !== 'shop' && (
+        {left.atCounter && view !== 'shop' && (
           <button className="btn bell-alert" onClick={() => setView('shop')}>
-            {engine.currentCustomer.name} is waiting
+            {left.atCounter} is waiting
           </button>
         )}
         {!st.dayOpen && !lost && (
@@ -244,7 +244,13 @@ export function GameScreen({
             </section>
           </div>
         )}
-        {view === 'back' && <BackRoom engine={engine} onChange={() => act(() => undefined)} />}
+        {view === 'back' && (
+          <BackRoom
+            engine={engine}
+            onChange={() => act(() => undefined)}
+            onGoToCounter={() => setView('shop')}
+          />
+        )}
         {view === 'town' && (
           <Town
             engine={engine}

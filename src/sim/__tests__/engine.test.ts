@@ -4,6 +4,7 @@ import { generateGame } from '../../content/worldgen'
 import { STARTING_CASH, MONTHLY_RENT, DAYS_PER_MONTH, DIFFICULTIES } from '../config'
 import { netWorth } from '../score'
 import type { Difficulty, GameState } from '../types'
+import { addLot } from '../inventory'
 
 /** Engine.state is readonly by design; tests reach past it to set up edges. */
 const mutable = (e: Engine): GameState => e.state as GameState
@@ -383,5 +384,100 @@ describe('knowing when the day is done', () => {
     engine.startDay()
     engine.endDay()
     expect(engine.whatIsLeftToday().customersWaiting).toBe(0)
+  })
+})
+
+describe('a customer who comes in while you are busy', () => {
+  /**
+   * A shop set up to actually bake something, with a talker due partway
+   * through the batch. The clock has to be walked forward by real work rather
+   * than set by hand, because it is `advanceThrough` -- settling the wordless
+   * trade and stopping at the first person who wants a word -- that puts the
+   * queue in the state under test.
+   */
+  function bakingWhenSomeoneCallsIn() {
+    for (let seed = 50; seed < 110; seed++) {
+      const { engine, gen } = newGame(seed)
+      engine.startDay()
+      const st = mutable(engine)
+
+      const recipe = Object.values(gen.world.recipes).find((r) =>
+        r.inputs.every((i) => gen.world.items[i.item]),
+      )
+      if (!recipe) continue
+
+      // Hand over the tools and the ingredients; this is not what is on trial.
+      for (const e of recipe.equipment) {
+        st.equipment.push({ item: e, purchasePrice: 100, purchasedDay: 1 })
+      }
+      for (const i of recipe.inputs) {
+        addLot(st, i.item, { qty: i.qty * 20, unitCost: 5, acquiredDay: 1 })
+      }
+      if (!st.knownRecipes.includes(recipe.id)) st.knownRecipes.push(recipe.id)
+
+      const hours = recipe.hours * engine.cfg.time.productionSpeedMul
+      const talker = st.todaysArrivals.find((a) => a.wantsCounter && a.atHour <= hours)
+      if (!talker) continue
+
+      const made = engine.produce(recipe.id)
+      if (!made.ok) continue
+      return { engine, gen, recipe, talker, st }
+    }
+    return null
+  }
+
+  it('is queued rather than walked past while you work', () => {
+    const scene = bakingWhenSomeoneCallsIn()
+    if (!scene) return
+    const waiting = scene.engine.waitingCustomer()
+    expect(waiting).not.toBeNull()
+    expect(waiting!.customer).toBe(scene.talker.customer)
+  })
+
+  it('reports who is at the counter even before they are spoken to', () => {
+    const scene = bakingWhenSomeoneCallsIn()
+    if (!scene) return
+    // The bell used to light only after nextCustomer had been called, so
+    // somebody who arrived while the player was baking was invisible and was
+    // quietly marked missed at the close of the day.
+    expect(scene.engine.whatIsLeftToday().atCounter).toBe(scene.talker.name)
+    expect(scene.engine.currentCustomer).toBeNull()
+  })
+
+  it('stops you starting fresh work while they stand there', () => {
+    const scene = bakingWhenSomeoneCallsIn()
+    if (!scene) return
+    const { engine, gen, recipe, talker } = scene
+
+    const again = engine.produce(recipe.id)
+    expect(again.ok).toBe(false)
+    if (!again.ok) expect(again.reason).toContain(talker.name)
+
+    const supplier = Object.keys(gen.world.suppliers)[0]!
+    expect(engine.buyCart(supplier, []).ok).toBe(false)
+
+    const book = Object.keys(gen.world.books)[0]
+    if (book) expect(engine.readBook(book).ok).toBe(false)
+  })
+
+  it('lets you carry on once they have been served', () => {
+    const scene = bakingWhenSomeoneCallsIn()
+    if (!scene) return
+    const { engine, recipe } = scene
+    const c = engine.nextCustomer()
+    expect(c).not.toBeNull()
+    engine.turnAway()
+    expect(engine.waitingCustomer()).toBeNull()
+    expect(engine.whatIsLeftToday().atCounter).toBeNull()
+    // And the back room is workable again.
+    expect(engine.produce(recipe.id).ok).toBe(true)
+  })
+
+  it('does not mistake a customer due later for one already waiting', () => {
+    const { engine } = newGame(60)
+    engine.startDay()
+    // Nothing has happened yet, so nobody is stood there however many are due.
+    expect(engine.waitingCustomer()).toBeNull()
+    expect(engine.whatIsLeftToday().atCounter).toBeNull()
   })
 })

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
 import { play } from '../sound'
+import { WaitingNotice } from './WaitingNotice'
 
 /**
  * The town: suppliers, the appliance shop and the library.
@@ -26,23 +27,13 @@ export function Town({
   const [note, setNote] = useState<string | null>(null)
 
   const suppliers = Object.values(w.suppliers)
-  const waiting = engine.currentCustomer
+  const waiting = engine.currentCustomer ?? engine.waitingCustomer()
 
-  // You cannot walk out of your own shop with someone stood at the counter.
-  // The engine refuses it; saying so plainly is kinder than a bare error.
+  // You cannot walk out of your own shop with somebody stood at the counter.
   if (waiting) {
     return (
       <div className="town">
-        <section className="panel waiting-notice">
-          <h2>You cannot leave just now</h2>
-          <p>
-            <strong>{waiting.name}</strong> is stood at your counter waiting to be
-            served. Deal with them first, and then the street will still be there.
-          </p>
-          <button className="btn btn-primary" onClick={onGoToCounter}>
-            Go to the counter
-          </button>
-        </section>
+        <WaitingNotice engine={engine} onGoToCounter={onGoToCounter} />
       </div>
     )
   }

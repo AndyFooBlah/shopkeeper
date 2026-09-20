@@ -349,6 +349,8 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .order-late, .late-flag { color: var(--red); }
 .order-soon { opacity: 0.75; }
 .waiting-notice { border-color: var(--gold); border-width: 3px; }
+.waiting-notice p { margin: 0 0 0.7rem; }
+.backroom-wide { grid-column: 1 / -1; }
 .bell-alert {
   background: var(--gold); color: var(--ink); border-color: var(--gold);
   font-family: var(--display);

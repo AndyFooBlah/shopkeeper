@@ -374,7 +374,8 @@ export class Engine {
   ): Result {
     const sup = this.world.suppliers[supplier]
     if (!sup) return fail('No such shop in town.')
-    if (this.active) return fail('There is a customer at the counter.')
+    const minding = this.active ?? this.waitingCustomer()
+    if (minding) return fail(`${minding.name} is waiting at the counter.`)
 
     const priced: { item: ItemId; qty: number; unitPrice: Minor }[] = []
     let total = 0
@@ -410,7 +411,8 @@ export class Engine {
   ): Result<{ total: Minor; hours: number }> {
     const sup = this.world.suppliers[supplier]
     if (!sup) return fail('No such shop in town.')
-    if (this.active) return fail('There is a customer at the counter.')
+    const waiting = this.active ?? this.waitingCustomer()
+    if (waiting) return fail(`${waiting.name} is waiting at the counter.`)
 
     const priced: { item: ItemId; qty: number; unitPrice: Minor }[] = []
     let total = 0
@@ -488,6 +490,8 @@ export class Engine {
   }
 
   readBook(book: BookId): Result<RecipeId[]> {
+    const waiting = this.waitingCustomer()
+    if (waiting) return fail(`${waiting.name} is waiting at the counter.`)
     const def = this.world.books[book]
     if (!def) return fail('The library has no such book.')
     if (this.st.readBooks.includes(book)) return fail('You have read that one already.')
@@ -505,6 +509,10 @@ export class Engine {
   // -- making --------------------------------------------------------------
 
   produce(recipeId: RecipeId, batches = 1): Result {
+    // You cannot carry on in the back room with somebody stood waiting.
+    const waiting = this.waitingCustomer()
+    if (waiting) return fail(`${waiting.name} is waiting at the counter.`)
+
     const recipe = this.world.recipes[recipeId]
     if (!recipe) return fail('You do not know that recipe.')
     if (!this.st.knownRecipes.includes(recipeId)) return fail('You have not learned that yet.')
@@ -566,6 +574,26 @@ export class Engine {
   }
 
   // -- the counter ---------------------------------------------------------
+
+  /**
+   * Somebody stood at the counter, not yet spoken to.
+   *
+   * Work in the back room stops at a customer who wants a word rather than
+   * walking past them, so they sit in the queue until the player comes
+   * through. Nothing used to say so: the bell in the navigation only lit once
+   * nextCustomer had been called, so a customer who arrived while you were
+   * baking was queued, invisible, and eventually marked as missed at the close
+   * of the day. From the player's side that is indistinguishable from losing
+   * them.
+   */
+  waitingCustomer(): Arrival | null {
+    if (this.active) return null
+    if (!this.st.dayOpen) return null
+    const next = this.st.todaysArrivals[this.st.arrivalIndex]
+    if (!next) return null
+    if (!next.wantsCounter) return null
+    return next.atHour <= this.st.hour ? next : null
+  }
 
   /** Advance to the next bell. Returns null when the day has no one left. */
   nextCustomer(): ActiveCustomer | null {
@@ -852,6 +880,8 @@ export class Engine {
    */
   whatIsLeftToday(): {
     customersWaiting: number
+    /** Who is stood there now, if anyone. */
+    atCounter: string | null
     canTravel: boolean
     canMake: boolean
     ordersReady: number
@@ -881,6 +911,7 @@ export class Engine {
 
     return {
       customersWaiting: left,
+      atCounter: this.active?.name ?? this.waitingCustomer()?.name ?? null,
       canTravel,
       canMake,
       ordersReady,
