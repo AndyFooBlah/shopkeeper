@@ -319,6 +319,55 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
   font-family: var(--display);
 }
 
+/* --- charts ---------------------------------------------------------------
+ * Series colours are validated for colour-vision deficiency on both surfaces
+ * (dataviz scripts/validate_palette.js). Green/red -- the obvious pair for
+ * money in and out -- fails badly: deuteranopia puts them at delta-E 2.6,
+ * effectively identical. Ink blue and burnt orange pass every check and suit
+ * the period besides.
+ */
+:root {
+  --series-a: #1a618f;
+  --series-b: #b4531f;
+}
+:root:not([data-theme='light']) {
+  @media (prefers-color-scheme: dark) {
+    --series-a: #3a9bd8;
+    --series-b: #d8783f;
+  }
+}
+:root[data-theme='dark'] { --series-a: #3a9bd8; --series-b: #d8783f; }
+
+.charts { max-width: 700px; }
+.chart-toolbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.chart-panel { padding-bottom: 0.6rem; }
+.chart { width: 100%; height: auto; display: block; }
+.chart-legend {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 0.8rem; color: var(--ink-soft); margin: 0 0 0.4rem;
+}
+.chart-legend .key { width: 14px; height: 3px; display: inline-block; margin-left: 10px; }
+.chart-legend .key:first-child { margin-left: 0; }
+.key-worth, .key-took { background: var(--series-a); }
+.key-pace { background: var(--ink-faint); }
+.key-spent { background: var(--series-b); }
+
+.grid { stroke: var(--rule); stroke-width: 0.5; }
+.threshold { stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 4 3; }
+.crosshair { stroke: var(--ink-faint); stroke-width: 1; }
+.axis-label { font-family: var(--type); font-size: 9px; fill: var(--ink-faint); }
+
+.series-worth { fill: none; stroke: var(--series-a); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.series-pace { fill: none; stroke: var(--ink-faint); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.marker-worth { fill: var(--series-a); stroke: var(--paper-2); stroke-width: 2; }
+.marker-pace { fill: var(--ink-faint); stroke: var(--paper-2); stroke-width: 2; }
+.series-took { fill: var(--series-a); }
+.series-spent { fill: var(--series-b); }
+
+.chart-note { font-size: 0.85rem; color: var(--ink-soft); margin: 0.4rem 0 0; min-height: 1.2em; }
+.chart-note.good { color: var(--green); }
+.chart-note.bad { color: var(--red); }
+
 /* --- the clock ---------------------------------------------------------- */
 .clock { flex: none; }
 .clock-case { fill: #4a3722; stroke: #2e2113; stroke-width: 1.5; }

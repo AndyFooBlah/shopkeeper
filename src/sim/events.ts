@@ -101,7 +101,13 @@ export type GameEvent =
   | { t: 'profile_drifted'; item: ItemId; weight: number }
   | { t: 'politeness_judged'; customer: CustomerId; score: number; note?: string }
   | { t: 'diary_written'; day: number; text: string }
-  | { t: 'day_ended'; day: number }
+  | {
+      t: 'day_ended'
+      day: number
+      /** What the shop was worth at close, so progress can be charted later. */
+      netWorth: Minor
+      cash: Minor
+    }
   | { t: 'month1_verdict'; passed: boolean; netWorth: Minor }
   | { t: 'game_lost'; reason: string }
 

@@ -260,7 +260,8 @@ export class Engine {
       }
     }
 
-    this.emit({ t: 'day_ended', day: this.st.day })
+    const worth = netWorth(this.st, this.world)
+    this.emit({ t: 'day_ended', day: this.st.day, netWorth: worth.total, cash: worth.cash })
 
     if (this.st.day === DAYS_PER_MONTH && this.statusNow() === 'playing') {
       const passed = passesMonth1(this.st, this.world)
