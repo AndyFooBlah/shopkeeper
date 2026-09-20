@@ -6,6 +6,7 @@ import type { ConverseResponse } from '../contract'
 import type { GameState } from '../../sim/types'
 import { addLot } from '../../sim/inventory'
 
+
 /** A game with a customer stood at the counter wanting something in stock. */
 function counterScene(seed = 5) {
   const gen = generateGame(seed, 'easy', 'Jane')
@@ -223,5 +224,123 @@ describe('the words and the till agree', () => {
     })
     expect(turn.sold).toBeUndefined()
     expect(engine.state.cash).toBe(before)
+  })
+})
+
+describe('the transcript never contradicts the till', () => {
+  /**
+   * A counter customer with an exact purse and an exact errand.
+   *
+   * Set up on the arrival BEFORE the engine reads it, so nothing here reaches
+   * into private state.
+   */
+  function sceneWith(purse: number, wants: number, stock: number, unitCost = 3) {
+    const gen = generateGame(77, 'easy', 'Jane')
+    const engine = Engine.newGame({
+      seed: 77, difficulty: 'easy', playerName: 'Jane', shopName: gen.shopName,
+      town: gen.town, world: gen.world, profile: gen.profile,
+      townsfolk: gen.townsfolk, startingRecipes: gen.startingRecipes,
+    })
+    engine.startDay()
+    const st = engine.state as GameState
+
+    const talker = st.todaysArrivals.find((a) => a.wantsCounter)
+    if (!talker) return null
+    talker.purse = purse
+    talker.qty = wants
+    addLot(st, talker.wants, { qty: stock, unitCost, acquiredDay: 1 })
+
+    let c = engine.nextCustomer()
+    let guard = 200
+    while (c && c.customer !== talker.customer && guard-- > 0) {
+      engine.turnAway()
+      c = engine.nextCustomer()
+    }
+    return c && c.customer === talker.customer ? { engine, customer: c } : null
+  }
+
+  const noNetwork = (() => {
+    throw new Error('the fast path must not reach the network')
+  }) as unknown as typeof fetch
+
+  it('says the number it actually sold when the purse falls short', async () => {
+    // The reported bug: asked for 7, the till took 5, and the transcript
+    // still read "I will take 7 bars of soap" above the price of five.
+    // 4c is inside the fair band for a 3c good, so the only thing trimming
+    // the basket here is the purse.
+    const scene = sceneWith(20, 7, 40)
+    if (!scene) return
+    const { engine } = scene
+    const before = engine.state.cash
+
+    const turn = await takeTurn(engine, '4c', [], { fetchImpl: noNetwork })
+
+    expect(turn.sold).toBeDefined()
+    const { qty, total } = turn.sold!
+    expect(qty).toBe(5)
+    expect(total).toBe(20)
+    expect(engine.state.cash - before).toBe(total)
+
+    const said = turn.lines.map((l) => l.text).join(' ')
+    expect(said).toMatch(/only run to/i)
+    expect(said).toContain('5')
+    expect(said).not.toMatch(/\b7\b/)
+  })
+
+  it('sells what it can rather than turning the whole basket away', async () => {
+    // Somebody who wants seven and can pay for five buys five. Refusing the
+    // lot because the full order was out of reach lost trade a real
+    // shopkeeper would have taken.
+    const scene = sceneWith(20, 7, 40)
+    if (!scene) return
+    const turn = await takeTurn(scene.engine, '4c', [], { fetchImpl: noNetwork })
+    expect(turn.sold?.qty).toBeGreaterThan(0)
+  })
+
+  it('says so plainly when the shelf, not the purse, is short', async () => {
+    const scene = sceneWith(100_000, 9, 4)
+    if (!scene) return
+    const turn = await takeTurn(scene.engine, '4c', [], { fetchImpl: noNetwork })
+    expect(turn.sold?.qty).toBe(4)
+    expect(turn.lines.map((l) => l.text).join(' ')).toMatch(/what you have/i)
+  })
+
+  it('says so when the price, not the supply, shrank the basket', async () => {
+    // 9c against a 3c cost is well above the band; they buy fewer.
+    const scene = sceneWith(100_000, 8, 40)
+    if (!scene) return
+    const turn = await takeTurn(scene.engine, '9c', [], { fetchImpl: noNetwork })
+    if (!turn.sold) return
+    expect(turn.sold.qty).toBeLessThan(8)
+    expect(turn.sold.total).toBe(turn.sold.qty * 9)
+    expect(turn.lines.map((l) => l.text).join(' ')).toMatch(/dearer than I hoped/i)
+  })
+
+  it('reads back the whole order when nothing is short', async () => {
+    const scene = sceneWith(100_000, 3, 20)
+    if (!scene) return
+    const turn = await takeTurn(scene.engine, '4c', [], { fetchImpl: noNetwork })
+    expect(turn.sold?.qty).toBe(3)
+    expect(turn.sold?.total).toBe(12)
+    expect(turn.lines.map((l) => l.text).join(' ')).toMatch(/I will take 3/i)
+  })
+
+  it('holds for the model path too', async () => {
+    const scene = sceneWith(20, 7, 40)
+    if (!scene) return
+    const { engine } = scene
+    const before = engine.state.cash
+    const turn = await takeTurn(engine, 'they are 4c each', [], {
+      fetchImpl: mockFetch({
+        say: 'Four cents? I will take seven.',
+        proposal: { intent: 'agree_sale', qty: 7, unitPrice: 4 },
+        politeness: 0,
+        source: 'model',
+      }),
+    })
+    expect(turn.sold!.total).toBe(engine.state.cash - before)
+    expect(turn.sold!.total).toBe(turn.sold!.qty * 4)
+    // The model said seven; the engine allowed five, and the transcript says so.
+    expect(turn.lines.map((l) => l.text).join(' ')).toMatch(/will do me/i)
   })
 })

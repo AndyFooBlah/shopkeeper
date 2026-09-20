@@ -631,7 +631,7 @@ export class Engine {
    * The sign board binds: a quote above the posted price is refused by the
    * engine, not by the customer. Below it is a discount and allowed.
    */
-  quote(unitPrice: Minor, qty?: number): Result<{ sold: boolean; total: Minor }> {
+  quote(unitPrice: Minor, qty?: number): Result<{ sold: boolean; qty: number; total: Minor }> {
     const c = this.active
     if (!c) return fail('There is nobody at the counter.')
     const wantQty = qty ?? c.qty
@@ -651,22 +651,17 @@ export class Engine {
         reason: 'no_stock',
       })
       this.active = null
-      return { ok: true, value: { sold: false, total: 0 } }
+      return { ok: true, value: { sold: false, qty: 0, total: 0 } }
     }
 
-    const total = unitPrice * wantQty
-    if (total > c.purse) {
-      this.emit({
-        t: 'sale_refused',
-        customer: c.customer,
-        item: c.wants,
-        quotedPrice: unitPrice,
-        reason: 'cannot_afford',
-      })
-      this.active = null
-      return { ok: true, value: { sold: false, total: 0 } }
-    }
-
+    /**
+     * No early refusal for a basket they cannot fully afford.
+     *
+     * Somebody who wanted seven and can pay for five buys five. Turning the
+     * whole sale away because the full order was out of reach lost trade that
+     * a real shopkeeper would have taken, and it is the demand curve's job to
+     * settle the number -- it already caps by the purse.
+     */
     const cost = displayCost(this.st, this.world, c.wants, 1) ?? unitPrice
     const band = fairBand(cost, this.cfg)
     const takes = demandedQty(unitPrice, band, this.cfg, {
@@ -682,10 +677,12 @@ export class Engine {
         customer: c.customer,
         item: c.wants,
         quotedPrice: unitPrice,
-        reason: 'too_dear',
+        // One of theirs cost more than everything they have, or it is simply
+        // too dear to be worth it.
+        reason: unitPrice > c.purse ? 'cannot_afford' : 'too_dear',
       })
       this.active = null
-      return { ok: true, value: { sold: false, total: 0 } }
+      return { ok: true, value: { sold: false, qty: 0, total: 0 } }
     }
 
     const sellQty = Math.min(takes, wantQty)
@@ -699,7 +696,7 @@ export class Engine {
       cogs,
     })
     this.active = null
-    return { ok: true, value: { sold: true, total: unitPrice * sellQty } }
+    return { ok: true, value: { sold: true, qty: sellQty, total: unitPrice * sellQty } }
   }
 
   /**
@@ -716,7 +713,7 @@ export class Engine {
    * price the town would call outrageous however agreeable the customer was
    * persuaded to sound.
    */
-  acceptAgreedSale(unitPrice: Minor, qty: number): Result<{ sold: boolean; total: Minor }> {
+  acceptAgreedSale(unitPrice: Minor, qty: number): Result<{ sold: boolean; qty: number; total: Minor }> {
     const c = this.active
     if (!c) return fail('There is nobody at the counter.')
     if (unitPrice < 0 || qty <= 0) return fail('That is not a sale.')
@@ -748,7 +745,7 @@ export class Engine {
         reason: 'too_dear',
       })
       this.active = null
-      return { ok: true, value: { sold: false, total: 0 } }
+      return { ok: true, value: { sold: false, qty: 0, total: 0 } }
     }
 
     const affordable = unitPrice > 0 ? Math.floor(c.purse / unitPrice) : qty
@@ -762,7 +759,7 @@ export class Engine {
         reason: qtyOf(this.st, c.wants) > 0 ? 'cannot_afford' : 'no_stock',
       })
       this.active = null
-      return { ok: true, value: { sold: false, total: 0 } }
+      return { ok: true, value: { sold: false, qty: 0, total: 0 } }
     }
 
     this.emit({
@@ -774,7 +771,7 @@ export class Engine {
       cogs: peekCost(this.st, c.wants, sellQty) ?? 0,
     })
     this.active = null
-    return { ok: true, value: { sold: true, total: unitPrice * sellQty } }
+    return { ok: true, value: { sold: true, qty: sellQty, total: unitPrice * sellQty } }
   }
 
   /** Send the customer away — you have not got it and cannot make it. */

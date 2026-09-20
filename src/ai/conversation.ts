@@ -130,13 +130,21 @@ export async function takeTurn(
       const res = engine.acceptAgreedSale(reply.proposal.unitPrice, qty)
       if (!res.ok) return { lines, ended: false, source: 'model' }
       if (!res.value.sold) return { lines, ended: true, source: 'model' }
+      if (res.value.qty < qty) {
+        // Their purse or the shelf came up short of what was agreed; say so
+        // rather than letting the total quietly contradict the conversation.
+        lines.push({
+          who: 'customer',
+          text: `On second thoughts, ${describeQty(item!, res.value.qty)} will do me.`,
+        })
+      }
       lines.push({
         who: 'shopkeeper',
         text: `That is ${formatColloquial(res.value.total)}. Thank you kindly.`,
       })
       return {
         lines,
-        sold: { qty, total: res.value.total },
+        sold: { qty: res.value.qty, total: res.value.total },
         ended: true,
         source: 'model',
       }
@@ -167,11 +175,19 @@ export async function takeTurn(
   }
 }
 
-/** Quote a price and narrate whatever the engine decides. */
+/**
+ * Quote a price and narrate whatever the engine decides.
+ *
+ * The narration is built from what the engine ACTUALLY sold, never from what
+ * was asked for. Reading the request back produced exchanges where a customer
+ * said "I will take 7" and then handed over the price of five, because their
+ * purse would not stretch to seven -- the words and the till disagreeing,
+ * which is the one thing a game about money must not do.
+ */
 function settle(
   engine: Engine,
   price: Minor,
-  qty: number,
+  asked: number,
   said: string,
   source: 'local' | 'fallback',
 ): TurnResult {
@@ -186,7 +202,7 @@ function settle(
     return { lines, ended: true, source }
   }
 
-  const res = engine.quote(price, Math.min(qty, have))
+  const res = engine.quote(price, Math.min(asked, have))
   if (!res.ok) {
     lines.push({ who: 'customer', text: 'Your sign says otherwise, friend.' })
     return { lines, ended: false, source }
@@ -195,13 +211,24 @@ function settle(
     lines.push({ who: 'customer', text: "At that price? I'll leave it, thank you." })
     return { lines, ended: true, source }
   }
+
+  const took = res.value.qty
+  const shelfShort = took >= have
+  const purseShort = price * asked > customer.purse
   lines.push({
     who: 'customer',
-    text: `${formatColloquial(price)} each? I will take ${describeQty(item!, Math.min(qty, have))}.`,
+    text:
+      took >= asked
+        ? `${formatColloquial(price)} each? I will take ${describeQty(item!, took)}.`
+        : shelfShort
+          ? `${formatColloquial(price)} each? I will take what you have \u2014 ${describeQty(item!, took)}.`
+          : purseShort
+            ? `${formatColloquial(price)} each? Then I can only run to ${describeQty(item!, took)} today.`
+            : `${formatColloquial(price)} each? Dearer than I hoped \u2014 I will take ${describeQty(item!, took)}.`,
   })
   lines.push({
     who: 'shopkeeper',
     text: `That is ${formatColloquial(res.value.total)}, thank you.`,
   })
-  return { lines, sold: { qty: Math.min(qty, have), total: res.value.total }, ended: true, source }
+  return { lines, sold: { qty: took, total: res.value.total }, ended: true, source }
 }
