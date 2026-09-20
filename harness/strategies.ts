@@ -146,6 +146,22 @@ export function runGame(
       /* keep going until the day is out */
     }
 
+    engine.closeShop()
+
+    /**
+     * Sit up and make things for tomorrow.
+     *
+     * Now that a customer standing at the counter will not wait an hour for a
+     * shirt, the only honest way to have stock in the morning is to have made
+     * it the night before. A player who never works late simply runs out.
+     */
+    if (strategy.lines > 0 && engine.workLate().ok) {
+      let guard = 40
+      while (guard-- > 0 && makeOneBatch()) {
+        /* until the candle goes */
+      }
+    }
+
     engine.endDay()
     observeDemand()
     if (d === DAYS_PER_MONTH) month1NetWorth = netWorth(engine.state, world).total

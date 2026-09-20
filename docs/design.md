@@ -102,6 +102,32 @@ Historically specified:
 
 Rationale for rejecting a real-time clock: it would turn the game into a typing test and punish precisely the seven-to-ten-year-olds it targets, and it would wreck the unhurried conversational core. Optional real-time pressure may be offered in Hard mode (ages 14–18) only.
 
+### 5.1 Working on after dark
+
+The shop shuts, the customers go home, and the player may sit up making things
+for tomorrow: a few hours by candlelight, slower than daylight work, at the
+cost of a few cents of lamp oil.
+
+> This exists because of a hole playtesting found. **A customer standing at the
+> counter used to wait while the player went out back and made what they had
+> asked for.** Nobody waits an hour for a shirt, and more to the point it was a
+> way round ever keeping stock — which is most of what the game is about. Work
+> in the back room now stops for anyone at the counter, queued or being served.
+>
+> Closing that hole without the evening would have left the player unable to
+> get ahead at all. Making the goods the night before is the honest answer, and
+> it is the same lesson from the other side: **stock is something you prepare,
+> not something you conjure.**
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Evening hours | 3 | 2.5 | 2 |
+
+Work goes at 1.35× the hours by candlelight, no customers come, and the other
+shops are shut. Calibration: closing the hole and adding the evening roughly
+cancelled, which is the sign that the evening is a fair replacement rather than
+a giveaway.
+
 ### Session length
 
 Days are deliberately non-uniform. A day with stock on the shelf, a posted sign and no decisions should take about thirty seconds. The five-minute day is the *busy* day.
@@ -522,6 +548,8 @@ Phased position:
 | Constrained interaction in Easy, free typing in Hard; speech later |
 | Suppliers via a town map with fixed, binding sign boards |
 | The player's own sign board binds prices |
+| A customer at the counter stops all work in the back room; goods are made the night before, not to order |
+| The shop may be worked on after closing, by candlelight, slower and for the price of lamp oil |
 | The player's own keep comes out weekly, adapts to how the shop is doing, and is never something they control |
 | Content open-ended in development; curated for Easy; hard guardrails before public launch |
 | State browser-local in phase 1; Firestore later |

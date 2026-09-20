@@ -15,9 +15,11 @@ import { applyEvent, emptyState } from './reduce'
 import { Rng } from './rng'
 import { type Minor } from './money'
 import {
+  CANDLELIGHT_SPEED_MUL,
   DIFFICULTIES,
   type DifficultyConfig,
   DAYS_PER_MONTH,
+  LAMP_OIL_COST,
   MONTHLY_RENT,
   STARTING_CASH,
   isRentDay,
@@ -85,6 +87,8 @@ export class Engine {
    * that you had gone back. The high-score board shows this number.
    */
   private rewinds = 0
+  /** Guards against settling the same day twice. */
+  private lastSettledDay = 0
 
   private constructor(world: World, state: GameState, cfg: DifficultyConfig) {
     this.world = world
@@ -123,8 +127,23 @@ export class Engine {
   get currentCustomer(): ActiveCustomer | null {
     return this.active
   }
+  /**
+   * Hours left to work with.
+   *
+   * The clock runs on past closing into the evening, so this is measured
+   * against whichever stretch the player is in.
+   */
   get hoursLeft(): number {
-    return Math.max(0, this.cfg.time.workingHours - this.st.hour)
+    const until = this.st.evening
+      ? this.cfg.time.workingHours + this.cfg.time.eveningHours
+      : this.cfg.time.workingHours
+    return Math.max(0, until - this.st.hour)
+  }
+
+  /** How long a batch takes right now. Candlelight is slower. */
+  private recipeHours(recipe: { hours: number }): number {
+    const mul = this.st.evening ? CANDLELIGHT_SPEED_MUL : 1
+    return recipe.hours * this.cfg.time.productionSpeedMul * mul
   }
   netWorth() {
     return netWorth(this.st, this.world)
@@ -232,8 +251,14 @@ export class Engine {
     })
   }
 
-  /** Close up. Handles spoilage, missed orders and the month-1 verdict. */
-  endDay(): Result {
+  /**
+   * Hang the closed sign.
+   *
+   * Separate from ending the day, because the player may sit up afterwards
+   * and work by candlelight. Nothing is settled here: the takings, the
+   * spoilage and the aunt's reckoning all wait until they go up to bed.
+   */
+  closeShop(): Result {
     if (!this.st.dayOpen) return fail('The shop is already closed.')
 
     // Customers who never got served because the day ran out.
@@ -250,6 +275,41 @@ export class Engine {
       })
     }
     this.active = null
+    // The clock goes on the event, not on the state: setting it here by hand
+    // is a mutation outside the log and a restored game lands an hour out.
+    this.emit({
+      t: 'shop_closed',
+      day: this.st.day,
+      atHour: this.cfg.time.workingHours,
+    })
+    return done
+  }
+
+  /**
+   * Sit up and work on. Costs a few cents of lamp oil and goes slower.
+   *
+   * This is what replaces making a shirt while a customer stands at the
+   * counter: the honest way to have goods on the shelf in the morning is to
+   * have made them the night before.
+   */
+  workLate(): Result<{ hours: number }> {
+    if (this.st.dayOpen) return fail('The shop is still open.')
+    if (this.st.evening) return fail('You are already at it.')
+    if (this.st.status === 'lost') return fail('There is no shop to work in.')
+    if (this.cfg.time.eveningHours <= 0) return fail('There is no time for that.')
+    if (this.st.cash < LAMP_OIL_COST) return fail('There is not the money for lamp oil.')
+    this.emit({ t: 'worked_late', day: this.st.day, oil: LAMP_OIL_COST })
+    return { ok: true, value: { hours: this.cfg.time.eveningHours } }
+  }
+
+  /** Go up to bed. Handles spoilage, missed orders and the month-1 verdict. */
+  endDay(): Result {
+    if (this.st.dayOpen) {
+      const closed = this.closeShop()
+      if (!closed.ok) return closed
+    } else if (!this.st.evening && this.st.day > 0 && this.lastSettledDay === this.st.day) {
+      return fail('The day is already done.')
+    }
 
     const spoiled = findExpiredLots(this.st, this.st.day)
     if (spoiled.length > 0) this.emit({ t: 'spoiled', lines: spoiled })
@@ -277,6 +337,7 @@ export class Engine {
         })
       }
     }
+    this.lastSettledDay = this.st.day
     this.snapshot()
     return done
   }
@@ -374,7 +435,7 @@ export class Engine {
   ): Result {
     const sup = this.world.suppliers[supplier]
     if (!sup) return fail('No such shop in town.')
-    const minding = this.active ?? this.waitingCustomer()
+    const minding = this.somebodyAtTheCounter()
     if (minding) return fail(`${minding.name} is waiting at the counter.`)
 
     const priced: { item: ItemId; qty: number; unitPrice: Minor }[] = []
@@ -411,7 +472,7 @@ export class Engine {
   ): Result<{ total: Minor; hours: number }> {
     const sup = this.world.suppliers[supplier]
     if (!sup) return fail('No such shop in town.')
-    const waiting = this.active ?? this.waitingCustomer()
+    const waiting = this.somebodyAtTheCounter()
     if (waiting) return fail(`${waiting.name} is waiting at the counter.`)
 
     const priced: { item: ItemId; qty: number; unitPrice: Minor }[] = []
@@ -490,7 +551,7 @@ export class Engine {
   }
 
   readBook(book: BookId): Result<RecipeId[]> {
-    const waiting = this.waitingCustomer()
+    const waiting = this.somebodyAtTheCounter()
     if (waiting) return fail(`${waiting.name} is waiting at the counter.`)
     const def = this.world.books[book]
     if (!def) return fail('The library has no such book.')
@@ -509,9 +570,9 @@ export class Engine {
   // -- making --------------------------------------------------------------
 
   produce(recipeId: RecipeId, batches = 1): Result {
-    // You cannot carry on in the back room with somebody stood waiting.
-    const waiting = this.waitingCustomer()
-    if (waiting) return fail(`${waiting.name} is waiting at the counter.`)
+    // You cannot slip out back with somebody stood at the counter.
+    const waiting = this.somebodyAtTheCounter()
+    if (waiting) return fail(`${waiting.name} is at the counter.`)
 
     const recipe = this.world.recipes[recipeId]
     if (!recipe) return fail('You do not know that recipe.')
@@ -529,8 +590,14 @@ export class Engine {
       }
     }
 
-    const hours = recipe.hours * batches * this.cfg.time.productionSpeedMul
-    if (hours > this.hoursLeft) return fail('There is not enough of the day left for that.')
+    const hours = this.recipeHours(recipe) * batches
+    if (hours > this.hoursLeft) {
+      return fail(
+        this.st.evening
+          ? 'The candle will not last that long.'
+          : 'There is not enough of the day left for that.',
+      )
+    }
 
     let cost = 0
     for (const input of recipe.inputs) {
@@ -586,6 +653,20 @@ export class Engine {
    * of the day. From the player's side that is indistinguishable from losing
    * them.
    */
+  /**
+   * Anyone at the counter at all, spoken to or not.
+   *
+   * The distinction between "queued" and "being served" matters to the
+   * conversation and to nothing else. Work in the back room stops for either,
+   * and using the narrower check let a player take an order for a shirt, walk
+   * out back, run one up while the customer stood there, and sell it — which
+   * is both implausible and a way around ever keeping stock, the thing the
+   * game is about.
+   */
+  somebodyAtTheCounter(): { name: string } | null {
+    return this.active ?? this.waitingCustomer()
+  }
+
   waitingCustomer(): Arrival | null {
     if (this.active) return null
     if (!this.st.dayOpen) return null
@@ -894,12 +975,13 @@ export class Engine {
       ...Object.values(this.world.suppliers).map((s) => s.travelHours * 2),
       Number.POSITIVE_INFINITY,
     )
-    const canTravel = this.hoursLeft >= cheapestTrip
+    // The other shops are shut after dark.
+    const canTravel = !this.st.evening && this.hoursLeft >= cheapestTrip
 
     const canMake = this.st.knownRecipes.some((id) => {
       const r = this.world.recipes[id]
       if (!r) return false
-      if (r.hours * this.cfg.time.productionSpeedMul > this.hoursLeft) return false
+      if (this.recipeHours(r) > this.hoursLeft) return false
       if (!r.equipment.every((e) => this.st.equipment.some((q) => q.item === e))) return false
       return r.inputs.every((i) => hasQty(this.st, i.item, i.qty))
     })
@@ -908,7 +990,7 @@ export class Engine {
 
     return {
       customersWaiting: left,
-      atCounter: this.active?.name ?? this.waitingCustomer()?.name ?? null,
+      atCounter: this.somebodyAtTheCounter()?.name ?? null,
       canTravel,
       canMake,
       ordersReady,

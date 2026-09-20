@@ -188,6 +188,8 @@ export interface GameState {
   /** Hours elapsed in the current day, from opening. */
   hour: number
   dayOpen: boolean
+  /** Sitting up after closing, working by candlelight. */
+  evening: boolean
 
   // money and goods
   cash: Minor

@@ -481,3 +481,146 @@ describe('a customer who comes in while you are busy', () => {
     expect(engine.whatIsLeftToday().atCounter).toBeNull()
   })
 })
+
+describe('nobody waits an hour for a shirt', () => {
+  function readyToMake(seed: number) {
+    const { engine, gen } = newGame(seed)
+    engine.startDay()
+    const st = mutable(engine)
+    const recipe = Object.values(gen.world.recipes)[0]!
+    for (const e of recipe.equipment) {
+      st.equipment.push({ item: e, purchasePrice: 100, purchasedDay: 1 })
+    }
+    for (const i of recipe.inputs) {
+      addLot(st, i.item, { qty: i.qty * 20, unitCost: 5, acquiredDay: 1 })
+    }
+    if (!st.knownRecipes.includes(recipe.id)) st.knownRecipes.push(recipe.id)
+    return { engine, gen, recipe, st }
+  }
+
+  it('will not let you make one while a customer stands at the counter', () => {
+    const { engine, recipe } = readyToMake(70)
+    // Before this, only a QUEUED customer blocked the back room; one you had
+    // actually greeted did not, so you could take the order, slip out back,
+    // run it up while they waited, and sell it -- which is both implausible
+    // and a way around ever keeping stock.
+    let c = engine.nextCustomer()
+    let guard = 200
+    while (!c && guard-- > 0) c = engine.nextCustomer()
+    if (!c) return
+    expect(engine.currentCustomer).not.toBeNull()
+
+    const res = engine.produce(recipe.id)
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.reason).toContain(c.name)
+  })
+
+  it('lets you make it again once they have gone', () => {
+    const { engine, recipe } = readyToMake(71)
+    let c = engine.nextCustomer()
+    let guard = 200
+    while (!c && guard-- > 0) c = engine.nextCustomer()
+    if (!c) return
+    engine.turnAway()
+    expect(engine.produce(recipe.id).ok).toBe(true)
+  })
+})
+
+describe('working on by candlelight', () => {
+  function shutUpShop(seed = 72) {
+    const { engine, gen } = newGame(seed)
+    engine.startDay()
+    const st = mutable(engine)
+    const recipe = Object.values(gen.world.recipes)[0]!
+    for (const e of recipe.equipment) {
+      st.equipment.push({ item: e, purchasePrice: 100, purchasedDay: 1 })
+    }
+    for (const i of recipe.inputs) {
+      addLot(st, i.item, { qty: i.qty * 40, unitCost: 5, acquiredDay: 1 })
+    }
+    if (!st.knownRecipes.includes(recipe.id)) st.knownRecipes.push(recipe.id)
+    engine.closeShop()
+    return { engine, gen, recipe, st }
+  }
+
+  it('closing the shop is not the same as ending the day', () => {
+    const { engine } = shutUpShop()
+    expect(engine.state.dayOpen).toBe(false)
+    expect(engine.state.evening).toBe(false)
+    // Nothing is settled until they go up.
+    expect(engine.state.ledger.some((l) => l.kind === 'spoilage')).toBe(false)
+  })
+
+  it('costs lamp oil and gives you a few more hours', () => {
+    const { engine } = shutUpShop()
+    const before = engine.state.cash
+    const res = engine.workLate()
+    expect(res.ok).toBe(true)
+    expect(engine.state.evening).toBe(true)
+    expect(engine.state.cash).toBeLessThan(before)
+    expect(engine.hoursLeft).toBeCloseTo(engine.cfg.time.eveningHours, 5)
+  })
+
+  it('goes slower than working in daylight', () => {
+    const day = shutUpShop(73)
+    const dayHours = day.recipe.hours * day.engine.cfg.time.productionSpeedMul
+
+    const { engine, recipe } = shutUpShop(73)
+    engine.workLate()
+    const before = engine.hoursLeft
+    expect(engine.produce(recipe.id).ok).toBe(true)
+    const spent = before - engine.hoursLeft
+    expect(spent).toBeGreaterThan(dayHours)
+  })
+
+  it('brings no customers and the other shops are shut', () => {
+    const { engine, gen } = shutUpShop()
+    engine.workLate()
+    expect(engine.nextCustomer()).toBeNull()
+    expect(engine.whatIsLeftToday().canTravel).toBe(false)
+    const supplier = Object.keys(gen.world.suppliers)[0]!
+    expect(engine.buyCart(supplier, []).ok).toBe(false)
+  })
+
+  it('runs out when the candle does', () => {
+    const { engine, recipe } = shutUpShop(74)
+    engine.workLate()
+    let made = 0
+    while (engine.produce(recipe.id).ok) made++
+    expect(made).toBeGreaterThan(0)
+    const res = engine.produce(recipe.id)
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.reason).toMatch(/candle/i)
+  })
+
+  it('cannot be sat down to twice, or while the shop is open', () => {
+    const { engine } = newGame(75)
+    engine.startDay()
+    expect(engine.workLate().ok).toBe(false)
+    engine.closeShop()
+    expect(engine.workLate().ok).toBe(true)
+    expect(engine.workLate().ok).toBe(false)
+  })
+
+  it('going up to bed settles the day as it always did', () => {
+    const { engine } = shutUpShop()
+    engine.workLate()
+    expect(engine.endDay().ok).toBe(true)
+    expect(engine.state.evening).toBe(false)
+    expect(engine.events.some((e) => e.event.t === 'day_ended')).toBe(true)
+  })
+
+  it('survives a save taken mid-evening', () => {
+    const { engine, gen } = shutUpShop(76)
+    engine.workLate()
+    const restored = Engine.restore(engine.save(), gen.world)
+    // The scene's stock and tools were pushed straight into state rather than
+    // bought, so replay cannot know about them; what matters here is that the
+    // phase, the clock and the oil all come back.
+    expect(restored.state.evening).toBe(true)
+    expect(restored.state.dayOpen).toBe(false)
+    expect(restored.state.hour).toBe(engine.state.hour)
+    expect(restored.state.cash).toBe(engine.state.cash)
+    expect(restored.hoursLeft).toBeCloseTo(engine.hoursLeft, 5)
+  })
+})

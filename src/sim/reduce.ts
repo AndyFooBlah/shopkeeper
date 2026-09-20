@@ -259,8 +259,19 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
       state.diary[ev.day] = ev.text
       break
 
+    case 'shop_closed':
+      state.dayOpen = false
+      if (ev.atHour > state.hour) state.hour = ev.atHour
+      break
+
+    case 'worked_late':
+      state.evening = true
+      spend(state, 'living', 'Lamp oil, to work on after dark', ev.oil)
+      break
+
     case 'day_ended':
       state.dayOpen = false
+      state.evening = false
       break
 
     case 'month1_verdict':
@@ -335,6 +346,7 @@ export function emptyState(seed: number, difficulty: keyof typeof DIFFICULTIES):
     day: 0,
     hour: 0,
     dayOpen: false,
+    evening: false,
     cash: 0,
     inventory: {},
     equipment: [],

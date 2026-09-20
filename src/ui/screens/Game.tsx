@@ -103,7 +103,11 @@ export function GameScreen({
             title="Show the calendar"
           >
             {st.day === 0 ? 'Not opened yet' : formatDate(st.day)} &middot;{' '}
-            {st.dayOpen ? `${engine.hoursLeft.toFixed(1)} hours left` : 'shut'}
+            {st.dayOpen
+              ? `${engine.hoursLeft.toFixed(1)} hours left`
+              : st.evening
+                ? `${engine.hoursLeft.toFixed(1)} hours of candle`
+                : 'shut'}
           </button>
         </div>
         <button
@@ -170,7 +174,7 @@ export function GameScreen({
             {left.atCounter} is waiting
           </button>
         )}
-        {!st.dayOpen && !lost && (
+        {!st.dayOpen && !st.evening && !lost && (
           <button
             className="btn btn-primary"
             onClick={() => {
@@ -186,10 +190,15 @@ export function GameScreen({
             className={`btn ${left.anything ? '' : 'btn-primary'}`}
             onClick={() => {
               play('sign')
-              run(() => engine.endDay())
+              run(() => engine.closeShop())
             }}
           >
             Hang the closed sign
+          </button>
+        )}
+        {!st.dayOpen && st.evening && (
+          <button className="btn" onClick={() => run(() => engine.endDay())}>
+            Go up to bed
           </button>
         )}
       </nav>
@@ -198,6 +207,47 @@ export function GameScreen({
         {view === 'shop' && (
           <div className="shopfloor">
             <div className="shopfloor-left">
+              {!st.dayOpen && st.day > 0 && !lost && (
+                <section className="panel evening">
+                  <h2>{st.evening ? 'By candlelight' : 'The shop is shut'}</h2>
+                  {st.evening ? (
+                    <p>
+                      {engine.hoursLeft.toFixed(1)} hours of candle left. Nobody will
+                      come now, and the other shops are shut — but you can make things
+                      up for tomorrow.
+                    </p>
+                  ) : (
+                    <p>
+                      You could sit up and work on. It goes slower by candlelight and
+                      the oil costs a few cents, but goods made tonight are on the
+                      shelf when the bell goes in the morning.
+                    </p>
+                  )}
+                  <div className="counter-actions">
+                    {!st.evening && (
+                      <button
+                        className="btn btn-primary"
+                        onClick={() => {
+                          const res = run(() => engine.workLate())
+                          play(res.ok ? 'chalk' : 'thud')
+                          if (res.ok) setView('back')
+                        }}
+                      >
+                        Light a candle and work on
+                      </button>
+                    )}
+                    <button
+                      className="btn"
+                      onClick={() => {
+                        play('door')
+                        run(() => engine.endDay())
+                      }}
+                    >
+                      Go up to bed
+                    </button>
+                  </div>
+                </section>
+              )}
               {st.dayOpen && !left.anything && (
                 <section className="panel day-done">
                   <h2>The day is done</h2>

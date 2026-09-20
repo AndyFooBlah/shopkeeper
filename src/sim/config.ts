@@ -38,6 +38,8 @@ export interface DifficultyConfig {
     workingHours: number
     /** Multiplier on recipe hours. Below 1 is faster. */
     productionSpeedMul: number
+    /** Hours the player may work on after closing, by candlelight. */
+    eveningHours: number
   }
   resale: {
     /** Desperation ladder and gossip active? Off in Easy (design.md 6.6). */
@@ -65,7 +67,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   easy: {
     economy: { customersPerDay: 39, conversationRate: 0.15, bandLow: 1.25, bandHigh: 1.75, tolerance: 0.6, equipmentPriceMul: 0.55 },
     demand: { concentration: 0.85, driftPerDay: 0 },
-    time: { workingHours: 13, productionSpeedMul: 0.42 },
+    time: { workingHours: 13, productionSpeedMul: 0.42, eveningHours: 3 },
     resale: { ladder: false, gossip: false },
     interaction: { quickReplies: true },
     content: { sanitised: true },
@@ -73,7 +75,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   medium: {
     economy: { customersPerDay: 25, conversationRate: 0.23, bandLow: 1.3, bandHigh: 1.6, tolerance: 0.5, equipmentPriceMul: 0.9 },
     demand: { concentration: 0.5, driftPerDay: 0.04 },
-    time: { workingHours: 11, productionSpeedMul: 0.85 },
+    time: { workingHours: 11, productionSpeedMul: 0.85, eveningHours: 2.5 },
     resale: { ladder: true, gossip: true },
     interaction: { quickReplies: true },
     content: { sanitised: false },
@@ -81,7 +83,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   hard: {
     economy: { customersPerDay: 9, conversationRate: 0.4, bandLow: 1.35, bandHigh: 1.5, tolerance: 0.25, equipmentPriceMul: 1.25 },
     demand: { concentration: 0.3, driftPerDay: 0.08 },
-    time: { workingHours: 10, productionSpeedMul: 1.25 },
+    time: { workingHours: 10, productionSpeedMul: 1.25, eveningHours: 2 },
     resale: { ladder: true, gossip: true },
     interaction: { quickReplies: false },
     content: { sanitised: false },
@@ -106,3 +108,15 @@ export function isRentDay(day: number): boolean {
 export function monthOf(day: number): number {
   return Math.floor((day - 1) / DAYS_PER_MONTH) + 1
 }
+
+/**
+ * Working on after dark.
+ *
+ * The shop shuts, the customers go home, and the player may sit up making
+ * things for tomorrow. It is slower by candlelight and it costs a few cents of
+ * lamp oil, so it is a real choice rather than free extra hours -- but it is
+ * the honest way to have stock on the shelf in the morning, now that a
+ * customer standing at the counter no longer waits an hour for a shirt.
+ */
+export const CANDLELIGHT_SPEED_MUL = 1.35
+export const LAMP_OIL_COST: Minor = 3

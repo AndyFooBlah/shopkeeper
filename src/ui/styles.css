@@ -178,6 +178,8 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .quiet-toggle { font-family: var(--type); font-size: 0.68rem; }
 .calendar-drop { padding: 12px 16px 0; display: flex; justify-content: center; }
 .day-done { border-color: var(--gold); border-width: 3px; }
+.evening { border-color: var(--gold); }
+.evening p { margin: 0 0 0.7rem; }
 .day-done p { margin: 0 0 0.7rem; }
 .topbar-cash { text-align: right; }
 .cash-label { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); }
@@ -223,8 +225,10 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .transcript {
   background: var(--paper); border: 1px solid var(--rule);
   padding: 0.5rem 0.7rem; margin-bottom: 0.7rem;
-  max-height: 34vh; overflow-y: auto;
+  max-height: 40vh; min-height: 4.5rem; overflow-y: auto;
+  scroll-behavior: smooth;
 }
+.transcript:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .transcript p { margin: 0.25rem 0; font-family: var(--display); font-size: 1.02rem; }
 .transcript .line-shopkeeper { color: var(--blue); padding-left: 1rem; }
 .transcript .line-shopkeeper::before, .transcript .line-shopkeeper::after { content: none; }

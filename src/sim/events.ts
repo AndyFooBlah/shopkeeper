@@ -102,6 +102,13 @@ export type GameEvent =
   | { t: 'politeness_judged'; customer: CustomerId; score: number; note?: string }
   | { t: 'diary_written'; day: number; text: string }
   | {
+      t: 'shop_closed'
+      day: number
+      /** Dusk: whatever was left of the working day goes with the light. */
+      atHour: number
+    }
+  | { t: 'worked_late'; day: number; oil: Minor }
+  | {
       t: 'day_ended'
       day: number
       /** What the shop was worth at close, so progress can be charted later. */
