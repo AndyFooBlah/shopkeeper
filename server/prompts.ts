@@ -45,6 +45,8 @@ You must reply with JSON only, in this exact shape:
 "proposal" is what you have actually agreed to, and must be one of:
   {"intent":"agree_sale","qty":<number>,"unitPrice":<cents>}   - you accept a price the shopkeeper SAID, for that many
   {"intent":"place_order","qty":<number>,"unitPrice":<cents>,"dueInDays":<1-14>}  - you ask them to have it ready later
+
+IF YOU AGREE TO COLLECT SOMETHING ANOTHER DAY, YOU MUST USE "place_order" AND YOU MUST GIVE dueInDays. Saying you will come back on Saturday and then returning "none" leaves the shopkeeper with nothing written down and you standing at the counter with nothing to settle. If no day was discussed, choose one from 1 to 7.
   {"intent":"decline"}  - you are not buying today
   {"intent":"none"}     - nothing is settled yet; you are still talking
 

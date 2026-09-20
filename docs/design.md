@@ -347,7 +347,11 @@ Three are written by the system and the player never edits them. The fourth is t
 
 1. **Recipe journal** — everything copied from books read, with full dependency trees.
 2. **Financial ledger** — every expense and every sale, with ingredient cost beside each sale, running monthly and grand totals. This is the primary score.
-3. **Order book** — customer orders with due dates. **Orders due must be surfaced at day-start and in the back room.** Forgetting an order should be a business failure, not a memory test.
+3. **Order book** — customer orders with due dates, and what has been **put by** for them.
+
+   Goods set aside for an order are counted separately from goods for sale, so the shelf can hold five shirts of which three are spoken for. Without it an order is sold out from under itself by the next customer through the door, and the player is punished for a promise they fully intended to keep. Putting by is the player's choice, reversible, and released automatically when the order is handed over or missed.
+
+   A promise can also be **written down by hand**, from the counter, without the model proposing it. Playtesting found the failure this prevents: the model agreed to a future delivery, omitted the due date, the whole proposal was discarded as malformed — and the player was left having agreed to something with nothing in the book and the customer still standing there. Same principle as naming a price: the player can always do it deterministically. **Orders due must be surfaced at day-start and in the back room.** Forgetting an order should be a business failure, not a memory test.
 4. **Diary** — the player's own, and the only writable one. At the close of each day the model drafts a short first-person entry from what actually happened: *"Sold four loaves before noon. Mrs. Pascoe asked after a blue dress for Saturday and I have not the cloth for it."* The player may read it, edit it, rewrite it, or simply keep it.
 
 The diary is not scored and drives nothing mechanically. It exists because a child who narrates their own week of trading is consolidating the lesson, and because the accumulated diary is the thing worth keeping at the end. It is also the safest possible place for generated prose: it reports only events the engine already recorded.

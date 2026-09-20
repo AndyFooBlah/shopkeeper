@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Engine } from '../../sim/engine'
 import { format, parsePrice } from '../../sim/money'
 import { displayCost, fairBand, judgePrice } from '../../sim/economy'
-import { qtyOf } from '../../sim/inventory'
+import { availableQty, qtyOf, reservedOf } from '../../sim/inventory'
 import { play } from '../sound'
 
 /**
@@ -91,7 +91,7 @@ export function SignBoard({ engine, onChange }: { engine: Engine; onChange: () =
         <tbody>
           {items.map((id) => {
             const def = engine.world.items[id]
-            const have = qtyOf(st, id)
+            const have = availableQty(st, id)
             const cost = displayCost(st, engine.world, id, 1)
             const price = st.signBoard[id]
             const editing = draft[id] !== undefined
@@ -102,7 +102,15 @@ export function SignBoard({ engine, onChange }: { engine: Engine; onChange: () =
             return (
               <tr key={id} className={have === 0 ? 'row-out' : undefined}>
                 <td>{def?.name ?? id}</td>
-                <td className="num">{have || '—'}</td>
+                <td className="num">
+                  {have || '—'}
+                  {reservedOf(st, id) > 0 && (
+                    <em className="put-by" title="put by for an order">
+                      {' '}
+                      ({reservedOf(st, id)} by)
+                    </em>
+                  )}
+                </td>
                 <td className="num cost">{cost === null ? '—' : format(cost)}</td>
                 <td className="num">
                   <input

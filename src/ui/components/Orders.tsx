@@ -2,6 +2,7 @@ import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
 import { describeQty } from '../../sim/naming'
 import { play } from '../sound'
+import { availableQty } from '../../sim/inventory'
 
 /**
  * Orders promised and coming due.
@@ -13,8 +14,15 @@ import { play } from '../sound'
  */
 export function OrdersDue({ engine, onChange }: { engine: Engine; onChange: () => void }) {
   const due = engine.ordersDue()
-  const soon = engine.ordersPending().filter((o) => o.dueDay <= engine.state.day + 2)
+  const soon = engine.ordersPending()
   if (due.length === 0 && soon.length === 0) return null
+
+  /** Put goods by so the next customer cannot buy the order out from under it. */
+  const setAside = (id: string) => {
+    const res = engine.setAsideForOrder(id)
+    play(res.ok ? 'chalk' : 'thud')
+    onChange()
+  }
 
   return (
     <section className={`panel orders-due ${due.length > 0 ? 'orders-urgent' : ''}`}>
@@ -33,7 +41,15 @@ export function OrdersDue({ engine, onChange }: { engine: Engine; onChange: () =
                 {item ? describeQty(item, o.qty) : `${o.qty} ${o.item}`} at {format(o.unitPrice)} each
                 {late && <em className="late-flag"> (owed since day {o.dueDay})</em>}
               </span>
-              <span className="muted">{ready ? `${have} on the shelf` : `only ${have} made`}</span>
+              <span className="muted">
+                {ready ? `${have} on the shelf` : `only ${have} made`}
+                {o.reserved > 0 && ` · ${o.reserved} put by`}
+              </span>
+              {o.reserved < o.qty && availableQty(engine.state, o.item) > 0 && (
+                <button className="btn btn-small" onClick={() => setAside(o.id)}>
+                  Put by
+                </button>
+              )}
               <button
                 className="btn btn-small"
                 disabled={!ready}
@@ -57,7 +73,25 @@ export function OrdersDue({ engine, onChange }: { engine: Engine; onChange: () =
                 {' — '}
                 {item ? describeQty(item, o.qty) : `${o.qty} ${o.item}`} by day {o.dueDay}
               </span>
-              <span className="muted">{engine.stockOf(o.item)} ready</span>
+              <span className="muted">
+                {o.reserved > 0 ? `${o.reserved} of ${o.qty} put by` : `${engine.stockOf(o.item)} on the shelf`}
+              </span>
+              {o.reserved < o.qty && availableQty(engine.state, o.item) > 0 && (
+                <button className="btn btn-small" onClick={() => setAside(o.id)}>
+                  Put by
+                </button>
+              )}
+              {o.reserved > 0 && (
+                <button
+                  className="btn btn-small"
+                  onClick={() => {
+                    engine.releaseOrderStock(o.id)
+                    onChange()
+                  }}
+                >
+                  Put back
+                </button>
+              )}
             </li>
           )
         })}

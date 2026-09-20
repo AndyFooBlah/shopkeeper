@@ -168,10 +168,33 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
       state.orders.push({ ...ev.order })
       break
 
+    case 'stock_set_aside': {
+      const order = state.orders.find((o) => o.id === ev.orderId)
+      if (order) order.reserved += ev.qty
+      state.reserved[ev.item] = (state.reserved[ev.item] ?? 0) + ev.qty
+      break
+    }
+
+    case 'stock_released': {
+      const order = state.orders.find((o) => o.id === ev.orderId)
+      if (order) order.reserved = Math.max(0, order.reserved - ev.qty)
+      const left = (state.reserved[ev.item] ?? 0) - ev.qty
+      if (left > 0) state.reserved[ev.item] = left
+      else delete state.reserved[ev.item]
+      break
+    }
+
     case 'order_fulfilled': {
       const order = state.orders.find((o) => o.id === ev.orderId)
       if (order) {
         order.status = 'fulfilled'
+        // Whatever was put by for this order goes out with it.
+        if (order.reserved > 0) {
+          const left = (state.reserved[order.item] ?? 0) - order.reserved
+          if (left > 0) state.reserved[order.item] = left
+          else delete state.reserved[order.item]
+          order.reserved = 0
+        }
         removeLots(state, order.item, order.qty)
         earn(
           state,
@@ -193,6 +216,13 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
       const order = state.orders.find((o) => o.id === ev.orderId)
       if (order) {
         order.status = 'missed'
+        // Nobody is coming for it now; back on the shelf.
+        if (order.reserved > 0) {
+          const left = (state.reserved[order.item] ?? 0) - order.reserved
+          if (left > 0) state.reserved[order.item] = left
+          else delete state.reserved[order.item]
+          order.reserved = 0
+        }
         const mem = state.customers[order.customer]
         if (mem) {
           mem.disappointments += 1
@@ -353,6 +383,7 @@ export function emptyState(seed: number, difficulty: keyof typeof DIFFICULTIES):
     knownRecipes: [],
     readBooks: [],
     signBoard: {},
+    reserved: {},
     ledger: [],
     orders: [],
     diary: {},

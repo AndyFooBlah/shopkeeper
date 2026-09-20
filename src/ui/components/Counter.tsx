@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Engine } from '../../sim/engine'
-import { format } from '../../sim/money'
+import { format, parsePrice } from '../../sim/money'
 import { describeQty } from '../../sim/naming'
 import { takeTurn } from '../../ai/conversation'
 import type { Utterance } from '../../ai/contract'
@@ -27,6 +27,11 @@ interface Exchange {
 export function Counter({ engine, onChange }: { engine: Engine; onChange: () => void }) {
   const [said, setSaid] = useState('')
   const [thinking, setThinking] = useState(false)
+  /** The order form, when the player is writing a promise down by hand. */
+  const [writing, setWriting] = useState(false)
+  const [orderQty, setOrderQty] = useState('')
+  const [orderPrice, setOrderPrice] = useState('')
+  const [orderDays, setOrderDays] = useState('3')
   const [exchange, setExchange] = useState<Exchange | null>(null)
   const scroller = useRef<HTMLDivElement | null>(null)
   const seenCustomer = useRef<string | null>(null)
@@ -51,6 +56,10 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
       finished: false,
     })
     setSaid('')
+    setWriting(false)
+    setOrderQty(String(c.qty))
+    setOrderPrice(c.posted === null ? '' : format(c.posted))
+    setOrderDays('3')
   }, [c, customerId, engine])
 
   // Keep the newest line in view without disturbing the page's own scroll.
@@ -168,6 +177,9 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
         >
           Say it
         </button>
+        <button className="btn" onClick={() => setWriting((w) => !w)}>
+          Write it in the book
+        </button>
         <button
           className="btn"
           onClick={() => {
@@ -181,6 +193,94 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
           Sorry, not today
         </button>
       </div>
+
+      {writing && (
+        /**
+         * Promising something for another day, by hand.
+         *
+         * The model is asked to record these and usually does, but a promise
+         * it fails to write down leaves the player having agreed to something
+         * with nothing in the book and the customer still at the counter. The
+         * player can always do it themselves, as with naming a price.
+         */
+        <div className="order-form">
+          <p className="hint">
+            Promise {c.name} {item?.name ?? c.wants} for another day. It goes in the
+            order book and they will come back for it.
+          </p>
+          <div className="order-fields">
+            <label>
+              <span>How many</span>
+              <input
+                className="qty-field"
+                inputMode="numeric"
+                value={orderQty}
+                onChange={(e) => setOrderQty(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))}
+              />
+            </label>
+            <label>
+              <span>Each</span>
+              <input
+                className="qty-field"
+                value={orderPrice}
+                placeholder={c.cost === null ? '25c' : format(Math.round(c.cost * 1.45))}
+                onChange={(e) => setOrderPrice(e.target.value)}
+              />
+            </label>
+            <label>
+              <span>In how many days</span>
+              <input
+                className="qty-field"
+                inputMode="numeric"
+                value={orderDays}
+                onChange={(e) => setOrderDays(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
+              />
+            </label>
+          </div>
+          <button
+            className="btn btn-primary"
+            onClick={() => {
+              const qty = Number(orderQty)
+              const price = parsePrice(orderPrice)
+              const days = Math.min(14, Math.max(1, Number(orderDays) || 3))
+              if (!qty || price === null) {
+                setExchange((x) =>
+                  x ? { ...x, outcome: 'Say how many, and how much each.' } : x,
+                )
+                play('thud')
+                return
+              }
+              const res = engine.takeOrder(c.wants, qty, price, engine.state.day + days)
+              if (!res.ok) {
+                setExchange((x) => (x ? { ...x, outcome: res.reason } : x))
+                play('thud')
+                return
+              }
+              play('chalk')
+              setWriting(false)
+              setExchange((x) =>
+                x
+                  ? {
+                      ...x,
+                      lines: [
+                        ...x.lines,
+                        {
+                          who: 'shopkeeper',
+                          text: `Written down: ${item ? describeQty(item, qty) : qty} for day ${res.value.dueDay}, at ${format(price)} each.`,
+                        },
+                      ],
+                      outcome: 'Written into the order book.',
+                      finished: true,
+                    }
+                  : x,
+              )
+              onChange()
+            }}
+          >
+            Write it down
+          </button>
+        </div>
+      )}
 
       {engine.cfg.interaction.quickReplies && (
         <div className="quick-replies">

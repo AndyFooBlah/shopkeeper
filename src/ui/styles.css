@@ -351,6 +351,11 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .orders-due .orders li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .orders-due .orders li > span:first-child { flex: 1; min-width: 180px; }
 .order-late, .late-flag { color: var(--red); }
+.put-by { font-style: normal; font-size: 0.72rem; color: var(--blue); }
+.order-form { border-top: 2px solid var(--rule); margin-top: 0.7rem; padding-top: 0.6rem; }
+.order-fields { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.order-fields label { display: flex; flex-direction: column; gap: 2px; }
+.order-fields span { font-size: 0.7rem; color: var(--ink-faint); font-family: var(--type); }
 .order-soon { opacity: 0.75; }
 .waiting-notice { border-color: var(--gold); border-width: 3px; }
 .waiting-notice p { margin: 0 0 0.7rem; }

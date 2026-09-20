@@ -10,6 +10,23 @@ export function hasQty(state: GameState, item: ItemId, qty: number): boolean {
   return qtyOf(state, item) >= qty
 }
 
+/** Units put by for orders. */
+export function reservedOf(state: GameState, item: ItemId): number {
+  return state.reserved[item] ?? 0
+}
+
+/**
+ * What may actually be sold over the counter: everything on the shelf that is
+ * not spoken for by an order.
+ */
+export function availableQty(state: GameState, item: ItemId): number {
+  return Math.max(0, qtyOf(state, item) - reservedOf(state, item))
+}
+
+export function hasAvailable(state: GameState, item: ItemId, qty: number): boolean {
+  return availableQty(state, item) >= qty
+}
+
 /** Add a lot, keeping lots in acquisition order so removal is FIFO. */
 export function addLot(state: GameState, item: ItemId, lot: Lot): void {
   if (lot.qty <= 0) return

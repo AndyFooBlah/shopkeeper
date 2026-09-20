@@ -82,6 +82,8 @@ export type GameEvent =
     }
   | { t: 'order_placed'; order: Order }
   | { t: 'order_fulfilled'; orderId: OrderId; cogs: Minor }
+  | { t: 'stock_set_aside'; orderId: OrderId; item: ItemId; qty: number }
+  | { t: 'stock_released'; orderId: OrderId; item: ItemId; qty: number }
   | { t: 'order_missed'; orderId: OrderId }
   | {
       t: 'equipment_sold'

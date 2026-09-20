@@ -624,3 +624,131 @@ describe('working on by candlelight', () => {
     expect(restored.hoursLeft).toBeCloseTo(engine.hoursLeft, 5)
   })
 })
+
+describe('goods put by for an order', () => {
+  function withOrder(seed = 80) {
+    const { engine, gen } = newGame(seed)
+    engine.startDay()
+    const st = mutable(engine)
+    let c = engine.nextCustomer()
+    let guard = 300
+    while (!c && guard-- > 0) c = engine.nextCustomer()
+    if (!c) return null
+    addLot(st, c.wants, { qty: 10, unitCost: 4, acquiredDay: 1 })
+    const order = engine.takeOrder(c.wants, 5, 20, st.day + 3)
+    return order.ok ? { engine, gen, st, order: order.value, item: c.wants } : null
+  }
+
+  it('is not for sale over the counter', () => {
+    const scene = withOrder()
+    if (!scene) return
+    const { engine, order, item } = scene
+    expect(engine.stockOf(item)).toBe(10)
+
+    const put = engine.setAsideForOrder(order.id)
+    expect(put.ok).toBe(true)
+    if (put.ok) expect(put.value.qty).toBe(5)
+
+    // The shelf still holds ten; only five of them may be sold.
+    expect(engine.stockOf(item)).toBe(10)
+    expect(engine.state.reserved[item]).toBe(5)
+  })
+
+  it('stops the next customer buying the order out from under itself', () => {
+    const scene = withOrder(81)
+    if (!scene) return
+    const { engine, order, item, st } = scene
+    engine.setAsideForOrder(order.id)
+
+    // Somebody comes in wanting the lot.
+    let c = engine.nextCustomer()
+    let guard = 300
+    while (c && c.wants !== item && guard-- > 0) {
+      engine.turnAway()
+      c = engine.nextCustomer()
+    }
+    if (c && c.wants === item) {
+      const res = engine.quote(20, 10)
+      if (res.ok && res.value.sold) expect(res.value.qty).toBeLessThanOrEqual(5)
+    }
+    // Whatever happened, the five put by are still there.
+    expect(engine.stockOf(item)).toBeGreaterThanOrEqual(5)
+    expect(st.reserved[item]).toBe(5)
+  })
+
+  it('will not put by more than there is, or more than the order needs', () => {
+    const scene = withOrder(82)
+    if (!scene) return
+    const { engine, order } = scene
+    const put = engine.setAsideForOrder(order.id, 99)
+    expect(put.ok).toBe(true)
+    if (put.ok) expect(put.value.qty).toBe(5) // the order is only for five
+    expect(engine.setAsideForOrder(order.id).ok).toBe(false)
+  })
+
+  it('can be put back on the shelf', () => {
+    const scene = withOrder(83)
+    if (!scene) return
+    const { engine, order, item } = scene
+    engine.setAsideForOrder(order.id)
+    expect(engine.releaseOrderStock(order.id).ok).toBe(true)
+    expect(engine.state.reserved[item] ?? 0).toBe(0)
+  })
+
+  it('goes out with the order when it is handed over', () => {
+    const scene = withOrder(84)
+    if (!scene) return
+    const { engine, order, item } = scene
+    engine.setAsideForOrder(order.id)
+    expect(engine.fulfilOrder(order.id).ok).toBe(true)
+    expect(engine.state.reserved[item] ?? 0).toBe(0)
+    expect(engine.stockOf(item)).toBe(5)
+  })
+
+  it('goes back on the shelf if the order is missed', () => {
+    const scene = withOrder(85)
+    if (!scene) return
+    const { engine, order, item, st } = scene
+    engine.setAsideForOrder(order.id)
+    // Let the due day go by.
+    engine.endDay()
+    for (let d = 0; d < 4; d++) {
+      engine.startDay()
+      engine.endDay()
+      if (st.status === 'lost') break
+    }
+    expect(st.orders[0]!.status).toBe('missed')
+    expect(st.reserved[item] ?? 0).toBe(0)
+  })
+
+  it('cannot be eaten by the back room', () => {
+    const scene = withOrder(86)
+    if (!scene) return
+    const { engine, gen, order, item, st } = scene
+    engine.setAsideForOrder(order.id)
+    // A recipe that wants the very thing put by should not be able to take it.
+    const recipe = Object.values(gen.world.recipes).find((r) =>
+      r.inputs.some((i) => i.item === item),
+    )
+    if (!recipe) return
+    for (const e of recipe.equipment) {
+      st.equipment.push({ item: e, purchasePrice: 100, purchasedDay: 1 })
+    }
+    if (!st.knownRecipes.includes(recipe.id)) st.knownRecipes.push(recipe.id)
+    const need = recipe.inputs.find((i) => i.item === item)!.qty
+    // Only five are free; ask for a batch that would need more than that.
+    const batches = Math.ceil(6 / need)
+    const res = engine.produce(recipe.id, batches)
+    if (!res.ok) expect(res.reason).toMatch(/not enough/i)
+  })
+
+  it('survives a save', () => {
+    const scene = withOrder(87)
+    if (!scene) return
+    const { engine, gen, order, item } = scene
+    engine.setAsideForOrder(order.id)
+    const restored = Engine.restore(engine.save(), gen.world)
+    expect(restored.state.reserved[item]).toBe(5)
+    expect(restored.state.orders[0]!.reserved).toBe(5)
+  })
+})

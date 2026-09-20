@@ -117,6 +117,8 @@ export interface Order {
   customer: CustomerId
   item: ItemId
   qty: number
+  /** Units set aside on the shelf for this order and not for sale. */
+  reserved: number
   /** The price agreed when the order was taken; binding. */
   unitPrice: Minor
   placedDay: number
@@ -199,6 +201,14 @@ export interface GameState {
   readBooks: BookId[]
   /** Posted prices. Binding: conversation may discount but never exceed. */
   signBoard: Record<ItemId, Minor>
+  /**
+   * Goods put by for orders, per item.
+   *
+   * Stock and reservations are counted separately so the shelf can hold five
+   * shirts of which three are spoken for. Without this an order could be sold
+   * out from under itself by the next customer through the door.
+   */
+  reserved: Record<ItemId, number>
 
   // records
   ledger: LedgerEntry[]

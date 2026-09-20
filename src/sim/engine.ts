@@ -24,7 +24,7 @@ import {
   STARTING_CASH,
   isRentDay,
 } from './config'
-import { hasQty, findExpiredLots, peekCost, qtyOf } from './inventory'
+import { availableQty, hasAvailable, hasQty, findExpiredLots, peekCost, qtyOf } from './inventory'
 import { displayCost, fairBand, judgePrice, demandedQty } from './economy'
 import { forcedPrice, voluntaryPrice } from './resale'
 import { netWorth, passesMonth1 } from './score'
@@ -377,7 +377,7 @@ export class Engine {
   /** Try to sell to a passive customer at the posted price. */
   private settle(a: Arrival): void {
     const posted = this.st.signBoard[a.wants]
-    const available = qtyOf(this.st, a.wants)
+    const available = availableQty(this.st, a.wants)
     if (posted === undefined || available === 0) {
       this.emit({ t: 'customer_left', customer: a.customer, reason: 'not stocked' })
       return
@@ -585,7 +585,7 @@ export class Engine {
       }
     }
     for (const input of recipe.inputs) {
-      if (!hasQty(this.st, input.item, input.qty * batches)) {
+      if (!hasAvailable(this.st, input.item, input.qty * batches)) {
         return fail(`Not enough ${this.world.items[input.item]?.name ?? input.item}.`)
       }
     }
@@ -723,7 +723,7 @@ export class Engine {
       return fail('You cannot charge more than the price on your own sign board.')
     }
 
-    if (!hasQty(this.st, c.wants, wantQty)) {
+    if (!hasAvailable(this.st, c.wants, wantQty)) {
       this.emit({
         t: 'sale_refused',
         customer: c.customer,
@@ -830,14 +830,14 @@ export class Engine {
     }
 
     const affordable = unitPrice > 0 ? Math.floor(c.purse / unitPrice) : qty
-    const sellQty = Math.min(qty, qtyOf(this.st, c.wants), affordable)
+    const sellQty = Math.min(qty, availableQty(this.st, c.wants), affordable)
     if (sellQty <= 0) {
       this.emit({
         t: 'sale_refused',
         customer: c.customer,
         item: c.wants,
         quotedPrice: unitPrice,
-        reason: qtyOf(this.st, c.wants) > 0 ? 'cannot_afford' : 'no_stock',
+        reason: availableQty(this.st, c.wants) > 0 ? 'cannot_afford' : 'no_stock',
       })
       this.active = null
       return { ok: true, value: { sold: false, qty: 0, total: 0 } }
@@ -874,6 +874,7 @@ export class Engine {
       customer: c.customer,
       item,
       qty,
+      reserved: 0,
       unitPrice,
       placedDay: this.st.day,
       dueDay,
@@ -882,6 +883,37 @@ export class Engine {
     this.emit({ t: 'order_placed', order })
     this.active = null
     return { ok: true, value: order }
+  }
+
+  /**
+   * Put goods by for an order.
+   *
+   * Stock and reservations are counted separately, so a shelf can hold five
+   * shirts of which three are spoken for. Without it an order is sold out from
+   * under itself by the next customer through the door, and the player is
+   * punished for a promise they had every intention of keeping.
+   */
+  setAsideForOrder(orderId: OrderId, qty?: number): Result<{ qty: number }> {
+    const order = this.st.orders.find((o) => o.id === orderId)
+    if (!order) return fail('No such order.')
+    if (order.status !== 'open') return fail('That order is already settled.')
+
+    const wanted = qty ?? order.qty - order.reserved
+    const free = availableQty(this.st, order.item)
+    const put = Math.min(Math.max(0, wanted), order.qty - order.reserved, free)
+    if (put <= 0) return fail('There is none spare to put by.')
+
+    this.emit({ t: 'stock_set_aside', orderId, item: order.item, qty: put })
+    return { ok: true, value: { qty: put } }
+  }
+
+  /** Put reserved goods back on the shelf for anyone to buy. */
+  releaseOrderStock(orderId: OrderId): Result {
+    const order = this.st.orders.find((o) => o.id === orderId)
+    if (!order) return fail('No such order.')
+    if (order.reserved <= 0) return fail('Nothing is put by for that.')
+    this.emit({ t: 'stock_released', orderId, item: order.item, qty: order.reserved })
+    return done
   }
 
   fulfilOrder(orderId: OrderId): Result {
@@ -983,7 +1015,7 @@ export class Engine {
       if (!r) return false
       if (this.recipeHours(r) > this.hoursLeft) return false
       if (!r.equipment.every((e) => this.st.equipment.some((q) => q.item === e))) return false
-      return r.inputs.every((i) => hasQty(this.st, i.item, i.qty))
+      return r.inputs.every((i) => hasAvailable(this.st, i.item, i.qty))
     })
 
     const ordersReady = this.ordersDue().filter((o) => hasQty(this.st, o.item, o.qty)).length

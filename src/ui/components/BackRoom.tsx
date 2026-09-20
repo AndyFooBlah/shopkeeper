@@ -1,6 +1,6 @@
 import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
-import { qtyOf } from '../../sim/inventory'
+import { qtyOf, reservedOf } from '../../sim/inventory'
 import { displayCost } from '../../sim/economy'
 import { CATEGORIES, shelfItems } from '../../content/categories'
 import { play } from '../sound'
@@ -141,7 +141,12 @@ function Shelves({ engine }: { engine: Engine }) {
                 return (
                   <tr key={item.id} className={have === 0 ? 'row-out' : undefined}>
                     <td>{item.name}</td>
-                    <td className="num">{have === 0 ? '—' : have}</td>
+                    <td className="num">
+                      {have === 0 ? '—' : have}
+                      {reservedOf(st, item.id) > 0 && (
+                        <em className="put-by"> ({reservedOf(st, item.id)} by)</em>
+                      )}
+                    </td>
                     <td className="num muted unit">{item.unit === 'each' ? '' : item.unit}</td>
                     <td className="num cost">{cost === null ? '' : `${format(cost)} each`}</td>
                   </tr>

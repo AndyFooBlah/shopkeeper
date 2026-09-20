@@ -143,12 +143,20 @@ export function normalise(raw: unknown): ConverseResponse {
       const qty = num(p.qty)
       const unitPrice = cents(p.unitPrice)
       const dueInDays = num(p.dueInDays)
-      if (qty !== null && unitPrice !== null && dueInDays !== null && qty > 0 && dueInDays > 0) {
+      /**
+       * A promise with a vague date is still a promise.
+       *
+       * Dropping the whole order because dueInDays was missing produced the
+       * worst possible outcome in play: the conversation read as an agreement,
+       * nothing went in the order book, and the customer stood at the counter
+       * with nothing left to settle. Three days is the default.
+       */
+      if (qty !== null && unitPrice !== null && qty > 0) {
         proposal = {
           intent: 'place_order',
           qty,
           unitPrice,
-          dueInDays: Math.min(14, dueInDays),
+          dueInDays: Math.min(14, Math.max(1, dueInDays ?? 3)),
         }
       }
     } else if (p.intent === 'decline') {
