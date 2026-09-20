@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { Difficulty } from '../../sim/types'
 import type { SaveFile } from '../../sim/save'
 import { useGame } from '../useGame'
@@ -17,6 +17,7 @@ import { Epilogue } from './Epilogue'
 import { Calendar } from '../components/Calendar'
 import { formatDate } from '../../sim/calendar'
 import { isMuted, play, playTimePassing, setMuted } from '../sound'
+import { useDiary } from '../useDiary'
 
 type View = 'shop' | 'back' | 'town' | 'journals'
 
@@ -58,6 +59,9 @@ export function GameScreen({
   }
   const { engine, run, tick } = game
   const st = engine.state
+
+  // The day writes itself up at close, wherever the player is standing.
+  useDiary(engine, useCallback(() => run(() => undefined), [run]))
 
   const letter = useMemo(
     () => generateLetter(st.seed, playerName, game.town, game.shopName),

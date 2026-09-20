@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Engine } from '../../sim/engine'
-import { draftDiary } from '../../ai/diary'
 
 /**
  * The diary: the one journal the player writes in.
@@ -15,23 +14,8 @@ export function Diary({ engine, onChange }: { engine: Engine; onChange: () => vo
   const days = Object.keys(st.diary).map(Number).sort((a, b) => b - a)
   const [editing, setEditing] = useState<number | null>(null)
   const [draft, setDraft] = useState('')
-  const [writing, setWriting] = useState(false)
-  const asked = useRef<Set<number>>(new Set())
-
-  // Draft the entry for the last closed day, once, in the background.
-  useEffect(() => {
-    const day = st.day
-    if (day < 1 || st.dayOpen) return
-    if (st.diary[day] !== undefined || asked.current.has(day)) return
-    asked.current.add(day)
-    setWriting(true)
-    void draftDiary(engine, day)
-      .then(({ text }) => {
-        engine.writeDiary(day, text)
-        onChange()
-      })
-      .finally(() => setWriting(false))
-  }, [engine, st.day, st.dayOpen, st.diary, onChange])
+  // The entry for a day that has just closed may still be on its way.
+  const writing = st.day >= 1 && !st.dayOpen && st.diary[st.day] === undefined
 
   return (
     <section className="panel diary">

@@ -125,7 +125,12 @@ export function factsToProse(f: DayFacts, shopName: string): string {
   if (f.bought.length > 0) bits.push(`Walked out to ${[...new Set(f.bought)].join(' and ')}.`)
   if (f.boughtEquipment.length > 0) bits.push(`Bought ${f.boughtEquipment.join(' and ')}.`)
   if (f.learned.length > 0) bits.push(`Read ${f.learned.join(' and ')} at the library.`)
-  if (f.missed > 0) bits.push(`${f.missed} came to the bell while I was out.`)
+  if (f.missed > 0) {
+    // True whether they rang while the shopkeeper was out on a trip or
+    // arrived after the shop had shut for the evening; the log does not
+    // distinguish the two and "while I was out" was wrong for the second.
+    bits.push(`${f.missed} came to the bell and found nobody at the counter.`)
+  }
   if (f.turnedAway > 0) bits.push(`Turned ${f.turnedAway} away with nothing.`)
   if (f.ordersTaken > 0) bits.push(`Took ${f.ordersTaken} order${f.ordersTaken === 1 ? '' : 's'}.`)
   if (f.ordersMissed > 0) bits.push(`Let ${f.ordersMissed} order${f.ordersMissed === 1 ? '' : 's'} go unfilled, which I am not proud of.`)
