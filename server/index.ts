@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { handle } from './handler'
+import { CHALLENGE_HEADERS, checkAuth } from './auth'
 
 /**
  * Production server: one Node process serving the static bundle and the API.
@@ -32,6 +33,15 @@ const TYPES: Record<string, string> = {
 
 createServer(async (req, res) => {
   try {
+    // The gate covers everything, static files included: a half-built
+    // children's game should not be readable by anyone who finds the URL.
+    const auth = checkAuth(req.headers.authorization)
+    if (!auth.ok) {
+      res.writeHead(401, CHALLENGE_HEADERS)
+      res.end('This shop is not open to the public yet.')
+      return
+    }
+
     if (req.url?.startsWith('/api/')) {
       const chunks: Buffer[] = []
       for await (const chunk of req) chunks.push(chunk as Buffer)
@@ -81,4 +91,5 @@ createServer(async (req, res) => {
 }).listen(PORT, () => {
   console.log(`shopkeeper listening on ${PORT}`)
   console.log(`conversation layer: ${process.env.GEMINI_API_KEY ? 'configured' : 'NOT configured (scripted fallback only)'}`)
+  console.log(`playtest gate: ${process.env.PLAYTEST_PASSWORD ? 'on' : 'OPEN (no password set)'}`)
 })

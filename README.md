@@ -43,11 +43,25 @@ npm run serve            # the production server locally
 npm run deploy:cloudrun  # needs the key in Secret Manager as `gemini-key`
 ```
 
-**Nothing is deployed publicly yet, on purpose.** The design treats content
-curation as a blocker for public launch, not a nice-to-have: 1880s California
-runs straight into the Chinese Exclusion Act and a good deal else, and Easy
-mode's curated name, customer and headline sets are not finished. The build is
-ready; the content policy is not.
+### The playtest deployment
+
+Running at **https://shopkeeper-930198607900.us-west1.run.app**, behind a
+shared-password gate. Everything is covered, static files included.
+
+```bash
+gcloud secrets versions access latest --secret playtest-password --project shopkeeper-game
+```
+
+The username is `player`. Both the password and the Gemini key live in Secret
+Manager and are injected at run time; neither is in the image or the repo.
+
+**This is not a public launch and the gate is not a substitute for one.** The
+design treats content curation as the real blocker: 1880s California runs
+straight into the Chinese Exclusion Act and a good deal else, and Easy mode's
+curated name, customer and headline sets are not finished. A password keeps a
+half-built children's game off the open web while it is being tried out; it
+does not make the content ready. Identity-Aware Proxy is the upgrade path if
+real accounts are ever wanted.
 
 ## Scripts
 
