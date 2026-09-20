@@ -3,8 +3,10 @@ import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
 import { monthSummaries, netWorth } from '../../sim/score'
 import { DAYS_PER_MONTH, STARTING_CASH } from '../../sim/config'
+import { Rewind } from './Rewind'
+import { describeQty } from '../../sim/naming'
 
-type Tab = 'ledger' | 'recipes' | 'orders'
+type Tab = 'ledger' | 'recipes' | 'orders' | 'rewind'
 
 /**
  * The journals. All written by the shop, none by the player.
@@ -14,7 +16,7 @@ type Tab = 'ledger' | 'recipes' | 'orders'
  * What matters is that every sale carries what the goods cost beside what
  * they fetched.
  */
-export function Journals({ engine }: { engine: Engine }) {
+export function Journals({ engine, onChange }: { engine: Engine; onChange: () => void }) {
   const [tab, setTab] = useState<Tab>('ledger')
   const st = engine.state
   const w = engine.world
@@ -22,18 +24,25 @@ export function Journals({ engine }: { engine: Engine }) {
   return (
     <div className="journals">
       <nav className="subnav">
-        {(['ledger', 'recipes', 'orders'] as Tab[]).map((t) => (
+        {(['ledger', 'recipes', 'orders', 'rewind'] as Tab[]).map((t) => (
           <button
             key={t}
             className={`subnav-btn ${tab === t ? 'on' : ''}`}
             onClick={() => setTab(t)}
           >
-            {t === 'ledger' ? 'Accounts' : t === 'recipes' ? 'Recipe journal' : 'Order book'}
+            {t === 'ledger'
+              ? 'Accounts'
+              : t === 'recipes'
+                ? 'Recipe journal'
+                : t === 'orders'
+                  ? 'Order book'
+                  : 'Going back'}
           </button>
         ))}
       </nav>
 
       {tab === 'ledger' && <Ledger engine={engine} />}
+      {tab === 'rewind' && <Rewind engine={engine} onChange={onChange} />}
 
       {tab === 'recipes' && (
         <section className="panel">
@@ -75,13 +84,24 @@ export function Journals({ engine }: { engine: Engine }) {
           <h2>Order book</h2>
           {st.orders.length === 0 && <p className="empty">No orders promised.</p>}
           <ul className="orders">
-            {st.orders.map((o) => (
-              <li key={o.id} className={`order-${o.status}`}>
-                {o.qty} {w.items[o.item]?.name} for{' '}
-                {st.customers[o.customer]?.name ?? 'a customer'} &mdash; day {o.dueDay} at{' '}
-                {format(o.unitPrice)} each ({o.status})
-              </li>
-            ))}
+            {st.orders.map((o) => {
+              const item = w.items[o.item]
+              const label = item ? describeQty(item, o.qty) : `${o.qty} ${o.item}`
+              const state =
+                o.status === 'open'
+                  ? o.dueDay < st.day
+                    ? 'overdue'
+                    : o.dueDay === st.day
+                      ? 'due today'
+                      : `due day ${o.dueDay}`
+                  : o.status
+              return (
+                <li key={o.id} className={`order-${o.status}`}>
+                  {label} for {st.customers[o.customer]?.name ?? 'a customer'} at{' '}
+                  {format(o.unitPrice)} each &mdash; {state}
+                </li>
+              )
+            })}
           </ul>
         </section>
       )}

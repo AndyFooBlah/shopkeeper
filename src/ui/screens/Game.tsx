@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Difficulty } from '../../sim/types'
+import type { SaveFile } from '../../sim/save'
 import { useGame } from '../useGame'
 import { generateLetter, type Letter } from '../../content/letter'
 import { format } from '../../sim/money'
@@ -11,26 +12,33 @@ import { Counter } from '../components/Counter'
 import { BackRoom } from '../components/BackRoom'
 import { Town } from '../components/Town'
 import { Journals } from '../components/Journals'
+import { OrdersDue } from '../components/Orders'
+import { Epilogue } from './Epilogue'
 
 type View = 'shop' | 'back' | 'town' | 'journals'
 
 interface Props {
   playerName: string
   difficulty: Difficulty
+  restore?: SaveFile
   showLetter: boolean
   onLetterRead: () => void
+  onNewShop: () => void
   LetterComponent: (p: { letter: Letter; onRead: () => void }) => React.ReactElement
 }
 
 export function GameScreen({
   playerName,
   difficulty,
+  restore,
   showLetter,
   onLetterRead,
+  onNewShop,
   LetterComponent,
 }: Props) {
-  const game = useGame(playerName, difficulty)
+  const game = useGame(restore ? { playerName, difficulty, restore } : { playerName, difficulty })
   const [view, setView] = useState<View>('shop')
+  const [verdictSeen, setVerdictSeen] = useState(false)
   const { engine, run, tick } = game
   const st = engine.state
 
@@ -48,6 +56,19 @@ export function GameScreen({
   if (showLetter) return <LetterComponent letter={letter} onRead={onLetterRead} />
 
   const lost = st.status === 'lost'
+
+  // The month is up, or the shop is gone. Either way it is read once.
+  const verdictDue = !verdictSeen && (lost || (st.day >= DAYS_PER_MONTH && !st.dayOpen))
+  if (verdictDue) {
+    return (
+      <Epilogue
+        engine={engine}
+        onContinue={() => setVerdictSeen(true)}
+        onNewShop={onNewShop}
+      />
+    )
+  }
+
   const dayLabel = st.day === 0 ? 'Not opened yet' : `Day ${st.day} of ${GAME_LENGTH_DAYS}`
 
   return (
@@ -71,15 +92,9 @@ export function GameScreen({
         />
       </header>
 
-      {lost && (
-        <div className="banner banner-lost">
-          <strong>The shop is lost.</strong> {st.lostReason}
-        </div>
-      )}
-      {st.status === 'month1_passed' && st.day === DAYS_PER_MONTH && (
+      {st.status === 'month1_passed' && (
         <div className="banner banner-won">
-          <strong>The shop is yours.</strong> You finished the month worth more than
-          was left to you. Keep trading if you like.
+          <strong>The shop is yours.</strong> Trading on past the aunt's month.
         </div>
       )}
 
@@ -101,6 +116,11 @@ export function GameScreen({
           </button>
         ))}
         <span className="nav-spacer" />
+        {engine.ordersDue().length > 0 && view !== 'shop' && (
+          <button className="btn bell-alert" onClick={() => setView('shop')}>
+            {engine.ordersDue().length} order{engine.ordersDue().length === 1 ? '' : 's'} owed
+          </button>
+        )}
         {engine.currentCustomer && view !== 'shop' && (
           <button className="btn bell-alert" onClick={() => setView('shop')}>
             {engine.currentCustomer.name} is waiting
@@ -122,6 +142,7 @@ export function GameScreen({
         {view === 'shop' && (
           <div className="shopfloor">
             <div className="shopfloor-left">
+              <OrdersDue engine={engine} onChange={() => run(() => undefined)} />
               <Counter engine={engine} onChange={() => run(() => undefined)} />
               <SignBoard engine={engine} onChange={() => run(() => undefined)} />
             </div>
@@ -160,7 +181,9 @@ export function GameScreen({
             onGoToCounter={() => setView('shop')}
           />
         )}
-        {view === 'journals' && <Journals engine={engine} />}
+        {view === 'journals' && (
+          <Journals engine={engine} onChange={() => run(() => undefined)} />
+        )}
       </main>
     </div>
   )

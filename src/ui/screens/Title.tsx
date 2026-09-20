@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Difficulty } from '../../sim/types'
+import { summarise, type SaveFile } from '../../sim/save'
 
 const TIERS: { id: Difficulty; label: string; ages: string; blurb: string }[] = [
   { id: 'easy', label: 'Apprentice', ages: 'ages 7–10', blurb: 'A busy town that knows what it wants. Almost any honest plan will do.' },
@@ -7,10 +8,55 @@ const TIERS: { id: Difficulty; label: string; ages: string; blurb: string }[] = 
   { id: 'hard', label: 'Merchant', ages: 'ages 14–18', blurb: 'A thin town, dear equipment and no patience for a high price. Very nearly impossible.' },
 ]
 
-export function Title({ onStart }: { onStart: (name: string, d: Difficulty) => void }) {
+export function Title({
+  onStart,
+  onResume,
+  save,
+  onAbandon,
+}: {
+  onStart: (name: string, d: Difficulty) => void
+  onResume: () => void
+  save: SaveFile | null
+  onAbandon: () => void
+}) {
   const [name, setName] = useState('')
   const [difficulty, setDifficulty] = useState<Difficulty>('easy')
+  const [startingOver, setStartingOver] = useState(false)
   const trimmed = name.trim()
+  const previous = save ? summarise(save) : null
+
+  // A shop left open is the first thing you should see.
+  if (previous && !startingOver) {
+    return (
+      <div className="screen screen-title">
+        <div className="title-card">
+          <p className="title-eyebrow">California, 1883</p>
+          <h1 className="title-name">Shopkeeper</h1>
+          <p className="title-sub">
+            You left a shop open. {previous.playerName} was on day {previous.day}
+            {previous.rewinds > 0 && `, having gone back ${previous.rewinds} time${previous.rewinds === 1 ? '' : 's'}`}.
+          </p>
+          <div className="resume-actions">
+            <button className="btn btn-primary" onClick={onResume}>
+              Carry on
+            </button>
+            <button
+              className="btn"
+              onClick={() => {
+                onAbandon()
+                setStartingOver(true)
+              }}
+            >
+              Start a new shop
+            </button>
+          </div>
+          <p className="hint resume-warning">
+            Starting a new shop closes the old one for good.
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="screen screen-title">

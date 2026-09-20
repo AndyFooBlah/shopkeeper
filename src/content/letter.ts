@@ -1,5 +1,5 @@
 import { Rng } from '../sim/rng'
-import { format } from '../sim/money'
+import { format, type Minor } from '../sim/money'
 import { MONTHLY_RENT, STARTING_CASH, DAYS_PER_MONTH } from '../sim/config'
 
 /**
@@ -64,4 +64,139 @@ export function generateLetter(seed: number, playerName: string, town: string, s
       rng.pick(HOPES),
     ],
   }
+}
+
+// ---------------------------------------------------------------------------
+// The verdict
+// ---------------------------------------------------------------------------
+
+import type { TownOpinion } from '../sim/score'
+
+export type Outcome = 'handsome' | 'narrow' | 'short' | 'lost'
+
+export interface Verdict {
+  heading: string
+  body: string[]
+  signoff: string
+  /** What the town made of the shopkeeper, said plainly for the first time. */
+  townLine: string
+}
+
+/**
+ * What the town thought, revealed at the end and never before.
+ *
+ * Reputation is a mechanism during play — it shows in who comes through the
+ * door and how they greet you — and a score only here (design.md 8.3).
+ */
+const TOWN_LINES: Record<TownOpinion, string> = {
+  swindler:
+    'The town had you down as a swindler. They paid when they had to and went to Carson for the rest.',
+  sharp:
+    'The town thought you sharp. Not dishonest, but they counted their change.',
+  fair:
+    'The town thought you a fair dealer, and said so to each other, which is how these things get about.',
+  generous:
+    'The town thought you generous to a fault, and one or two of them took advantage.',
+  fool:
+    'The town could not understand how you stayed open. Kind, they said, but no head for it.',
+  unknown: 'The town had not made its mind up about you yet.',
+}
+
+const OPENERS: Record<Outcome, string[]> = {
+  handsome: [
+    'Well! I confess I had my doubts, and I am glad to have been wrong about them.',
+    'I have read your figures twice and they say the same thing both times.',
+  ],
+  narrow: [
+    'It was closer than I would have liked, but close counts here.',
+    'You came in ahead. Not by much, but ahead is ahead and I said nothing about the margin.',
+  ],
+  short: [
+    'I am sorry to say the figures do not come to what we agreed.',
+    'You have worked hard, I do not doubt it. But the sum is the sum.',
+  ],
+  lost: [
+    'I had the news from the landlord before I had it from you, which stung a little.',
+    'So the shop is gone. It happens to better shopkeepers than either of us.',
+  ],
+}
+
+const CLOSERS: Record<Outcome, string[]> = {
+  handsome: [
+    'The shop is yours outright. Do not let it make you careless.',
+    'It is yours. Put the deed somewhere safe and the takings somewhere safer.',
+  ],
+  narrow: [
+    'The shop is yours. Keep a closer eye on the months to come than you did on this one.',
+    'It is yours, and I shall not say another word about it. Mind the rent.',
+  ],
+  short: [
+    'Come home for a while. The shop will keep, and so will you.',
+    'You may try again in the spring if you have the stomach for it. I rather think you will.',
+  ],
+  lost: [
+    'Come home. There is no disgrace in it that I can see.',
+    'Write to me when you are settled. Do not make it a long letter about blame.',
+  ],
+}
+
+export interface VerdictInput {
+  seed: number
+  playerName: string
+  shopName: string
+  outcome: Outcome
+  opinion: TownOpinion
+  netWorth: Minor
+  startedWith: Minor
+  rewinds: number
+  lostReason?: string
+}
+
+export function generateVerdict(input: VerdictInput): Verdict {
+  const rng = new Rng(input.seed ^ 0x5ee5)
+  const rel = rng.pick(RELATIVES)
+  const name = rng.pick(rel.names)
+  const diff = input.netWorth - input.startedWith
+
+  const body: string[] = [`My dear ${input.playerName},`, rng.pick(OPENERS[input.outcome])]
+
+  if (input.outcome === 'lost') {
+    body.push(
+      `${input.lostReason ?? 'The rent could not be met.'} That is the whole of it, and no arithmetic will soften it.`,
+    )
+  } else {
+    body.push(
+      `You were left ${format(input.startedWith)}. At the end of the month ${input.shopName} was worth ${format(input.netWorth)} all told \u2014 coin, goods on the shelves and everything you had bought to work with. That is ${diff >= 0 ? `${format(diff)} to the good` : `${format(-diff)} short`}.`,
+    )
+  }
+
+  body.push(TOWN_LINES[input.opinion])
+
+  if (input.rewinds > 0) {
+    body.push(
+      input.rewinds === 1
+        ? 'I gather there was a week you would rather have over again. There usually is.'
+        : `I gather you went back over your steps ${input.rewinds} times. I shall not hold it against you, though I notice it.`,
+    )
+  }
+
+  body.push(rng.pick(CLOSERS[input.outcome]))
+
+  return {
+    heading:
+      input.outcome === 'lost'
+        ? 'The shop is lost'
+        : input.outcome === 'short'
+          ? 'The month is up'
+          : 'The shop is yours',
+    body,
+    signoff: `${rel.sign}, ${name}`,
+    townLine: TOWN_LINES[input.opinion],
+  }
+}
+
+export function outcomeOf(netWorth: Minor, startedWith: Minor, lost: boolean): Outcome {
+  if (lost) return 'lost'
+  if (netWorth < startedWith) return 'short'
+  return netWorth >= startedWith * 1.08 ? 'handsome' : 'narrow'
 }

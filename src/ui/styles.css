@@ -122,6 +122,18 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .tier-label em { font-style: normal; font-size: 0.75rem; color: var(--ink-faint); }
 .tier-blurb { font-size: 0.82rem; color: var(--ink-soft); }
 
+.resume-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.resume-warning { margin: 0; }
+.rewind-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.rewind-day {
+  font-family: var(--body); font-size: 0.85rem; padding: 0.3rem 0.6rem;
+  background: var(--paper); border: 1px solid var(--rule); cursor: pointer; color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; line-height: 1.2;
+}
+.rewind-day:hover { background: var(--paper-3); }
+.rewind-day.confirming { background: var(--gold); border-color: var(--gold); }
+.rewind-month { font-size: 0.65rem; color: var(--ink-faint); }
+
 /* --- letter ------------------------------------------------------------- */
 .screen-letter { display: grid; place-items: center; }
 .letter {
@@ -137,6 +149,15 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .letter p { margin: 0 0 1.1em; }
 .letter-salutation { font-size: 1.2rem; }
 .letter-signoff { text-align: right; font-style: italic; margin-bottom: 2em; }
+
+.epilogue { max-width: 640px; }
+.epilogue-heading { font-size: 2rem; margin: 0 0 0.8rem; border-bottom: 3px double var(--rule); padding-bottom: 0.3rem; }
+.epilogue-heading.good { color: var(--green); }
+.epilogue-heading.bad { color: var(--red); }
+.epilogue-figures { margin-top: 1.6rem; font-family: var(--body); }
+.epilogue-figures h2 { font-size: 1.05rem; }
+.epilogue-figures .ledger { font-size: 0.9rem; }
+.epilogue-total td { border-top: 2px solid var(--rule); font-weight: 700; padding-top: 0.4rem; }
 
 /* --- game chrome -------------------------------------------------------- */
 .screen-game { padding: 0; }
@@ -286,6 +307,12 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .worth-verdict.good { color: var(--green); }
 .worth-verdict.bad { color: var(--red); }
 
+.orders-due { border-color: var(--blue); }
+.orders-urgent { border-color: var(--gold); border-width: 3px; }
+.orders-due .orders li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.orders-due .orders li > span:first-child { flex: 1; min-width: 180px; }
+.order-late, .late-flag { color: var(--red); }
+.order-soon { opacity: 0.75; }
 .waiting-notice { border-color: var(--gold); border-width: 3px; }
 .bell-alert {
   background: var(--gold); color: var(--ink); border-color: var(--gold);
