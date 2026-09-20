@@ -108,6 +108,9 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
         disappointments: 0,
         interests: [],
       })
+      state.arrivalIndex += 1
+      // Minding the shop passes the time; being out already spent it.
+      if (!ev.unattended && ev.atHour > state.hour) state.hour = ev.atHour
       mem.visits += 1
       mem.lastVisitDay = state.day
       if (!mem.interests.includes(ev.wants)) mem.interests.push(ev.wants)

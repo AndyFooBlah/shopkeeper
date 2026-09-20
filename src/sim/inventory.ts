@@ -72,27 +72,26 @@ export interface Spoiled {
 }
 
 /**
- * Discard lots past their shelf life. Without spoilage the correct play is to
- * buy every perishable at once and inventory decisions vanish (design.md 6.5).
+ * Find lots past their shelf life. Without spoilage the correct play is to buy
+ * every perishable at once and inventory decisions vanish (design.md 6.5).
+ *
+ * This only LOOKS. It used to discard the stock itself and then emit an event
+ * whose reducer discarded it again, so perishables vanished at twice the rate
+ * they should have -- and worse, a restored game could not reproduce it,
+ * because half the change never went through the log.
  */
-export function expireLots(state: GameState, day: number): Spoiled[] {
+export function findExpiredLots(state: GameState, day: number): Spoiled[] {
   const out: Spoiled[] = []
   for (const [item, lots] of Object.entries(state.inventory)) {
     let qty = 0
     let cost = 0
-    const kept = lots.filter((lot) => {
+    for (const lot of lots) {
       if (lot.expiresDay !== undefined && lot.expiresDay <= day) {
         qty += lot.qty
         cost += lot.qty * lot.unitCost
-        return false
       }
-      return true
-    })
-    if (qty > 0) {
-      out.push({ item, qty, cost })
-      if (kept.length > 0) state.inventory[item] = kept
-      else delete state.inventory[item]
     }
+    if (qty > 0) out.push({ item, qty, cost })
   }
   return out
 }

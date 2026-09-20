@@ -59,6 +59,8 @@ export type GameEvent =
       name: string
       wants: ItemId
       qty: number
+      /** Hour of the shop day the bell rang, so a replay moves the clock too. */
+      atHour: number
       /** True when nobody was minding the shop. */
       unattended: boolean
     }

@@ -22,10 +22,11 @@ import {
   STARTING_CASH,
   isRentDay,
 } from './config'
-import { hasQty, expireLots, peekCost, qtyOf } from './inventory'
+import { hasQty, findExpiredLots, peekCost, qtyOf } from './inventory'
 import { displayCost, fairBand, judgePrice, demandedQty } from './economy'
 import { forcedPrice, voluntaryPrice } from './resale'
 import { netWorth, passesMonth1 } from './score'
+import type { SaveFile } from './save'
 import { isMarketWeekDay, weekIndexOf, weeklyLiving } from './living'
 import {
   type Arrival,
@@ -78,6 +79,12 @@ export class Engine {
   /** Day-boundary snapshots: deep copies plus the log index at that moment. */
   private snapshots: { day: number; logIndex: number; state: GameState }[] = []
   private active: ActiveCustomer | null = null
+  /**
+   * Rewinds are counted OUTSIDE the rewound state on purpose: a counter kept
+   * in GameState would itself be restored, so going back would quietly forget
+   * that you had gone back. The high-score board shows this number.
+   */
+  private rewinds = 0
 
   private constructor(world: World, state: GameState, cfg: DifficultyConfig) {
     this.world = world
@@ -143,15 +150,6 @@ export class Engine {
 
     const day = this.st.day + 1
 
-    if (isRentDay(day)) {
-      const settled = this.settleRent(day)
-      if (!settled.ok) return settled
-      if (this.statusNow() === 'lost') return done
-    }
-
-    this.settleLiving(day)
-    if (this.statusNow() === 'lost') return done
-
     driftProfile(this.st.profile, this.rng, this.cfg)
     const arrivals = generateArrivals(
       this.st,
@@ -161,7 +159,17 @@ export class Engine {
       this.rng,
       this.cfg,
     )
+    // The day opens BEFORE anything is charged to it. Settling first meant
+    // nudging state.day by hand so the ledger landed on the right date, which
+    // is a mutation outside the log and put a restored game a day out.
     this.emit({ t: 'day_started', day, arrivals })
+
+    if (isRentDay(day)) {
+      const settled = this.settleRent(day)
+      if (!settled.ok) return settled
+      if (this.statusNow() === 'lost') return done
+    }
+    this.settleLiving(day)
     return done
   }
 
@@ -174,7 +182,6 @@ export class Engine {
    * on Friday (design.md 6.6, 11.1).
    */
   private settleRent(day: number): Result {
-    this.st.day = day // so ledger entries land on the right day
     if (this.st.cash >= MONTHLY_RENT) {
       this.emit({ t: 'rent_paid', amount: MONTHLY_RENT, day })
       return done
@@ -213,7 +220,6 @@ export class Engine {
    */
   private settleLiving(day: number): void {
     if (!isMarketWeekDay(day)) return
-    this.st.day = day
     const week = weeklyLiving(this.st, this.world, weekIndexOf(day))
     const total = Math.min(week.total, Math.max(0, this.st.cash))
     if (total <= 0) return
@@ -231,20 +237,21 @@ export class Engine {
     if (!this.st.dayOpen) return fail('The shop is already closed.')
 
     // Customers who never got served because the day ran out.
-    for (let i = this.st.arrivalIndex; i < this.st.todaysArrivals.length; i++) {
-      const a = this.st.todaysArrivals[i]!
+    while (this.st.arrivalIndex < this.st.todaysArrivals.length) {
+      const a = this.st.todaysArrivals[this.st.arrivalIndex]!
       this.emit({
         t: 'customer_arrived',
         customer: a.customer,
         name: a.name,
         wants: a.wants,
         qty: a.qty,
+        atHour: a.atHour,
         unattended: true,
       })
     }
     this.active = null
 
-    const spoiled = expireLots(this.st, this.st.day)
+    const spoiled = findExpiredLots(this.st, this.st.day)
     if (spoiled.length > 0) this.emit({ t: 'spoiled', lines: spoiled })
 
     for (const order of this.st.orders) {
@@ -288,18 +295,16 @@ export class Engine {
       if (a.atHour > uptoHour) break
       if (a.wantsCounter && !away) break // they wait at the counter
 
-      this.st.arrivalIndex++
       this.emit({
         t: 'customer_arrived',
         customer: a.customer,
         name: a.name,
         wants: a.wants,
         qty: a.qty,
+        atHour: a.atHour,
         unattended: away,
       })
       if (away) continue
-
-      if (a.atHour > this.st.hour) this.st.hour = a.atHour
       this.settle(a)
     }
   }
@@ -511,16 +516,13 @@ export class Engine {
 
     const a = this.st.todaysArrivals[this.st.arrivalIndex]!
     if (a.atHour > this.cfg.time.workingHours) return null
-    if (a.atHour > this.st.hour) {
-      this.emit({ t: 'hours_spent', hours: a.atHour - this.st.hour, reason: 'Minding the shop' })
-    }
-    this.st.arrivalIndex++
     this.emit({
       t: 'customer_arrived',
       customer: a.customer,
       name: a.name,
       wants: a.wants,
       qty: a.qty,
+      atHour: a.atHour,
       unattended: false,
     })
 
@@ -769,11 +771,68 @@ export class Engine {
     this.snapshots = this.snapshots.filter((s) => s.logIndex <= snap.logIndex)
     this.rng = Rng.fromState(this.st.rngState)
     this.active = null
+    this.rewinds += 1
     return done
   }
 
   /** Convenience for tests and the harness. */
   stockOf(item: ItemId): number {
     return qtyOf(this.st, item)
+  }
+
+  /** Orders promised for this day or already overdue, oldest first. */
+  ordersDue(day = this.st.day): Order[] {
+    return this.st.orders
+      .filter((o) => o.status === 'open' && o.dueDay <= day)
+      .sort((a, b) => a.dueDay - b.dueDay)
+  }
+
+  /** Open orders not yet due. */
+  ordersPending(day = this.st.day): Order[] {
+    return this.st.orders
+      .filter((o) => o.status === 'open' && o.dueDay > day)
+      .sort((a, b) => a.dueDay - b.dueDay)
+  }
+
+  get rewindCount(): number {
+    return this.rewinds
+  }
+
+  // -- saving ---------------------------------------------------------------
+
+  save(): SaveFile {
+    return {
+      v: 1,
+      seed: this.st.seed,
+      difficulty: this.st.difficulty,
+      playerName: this.st.playerName,
+      rngState: this.st.rngState,
+      rewinds: this.rewinds,
+      events: this.log.map((l) => l.event),
+      savedAt: new Date().toISOString(),
+    }
+  }
+
+  /**
+   * Rebuild a game from its log.
+   *
+   * Pure replay: no dice are rolled, no model is called, and the day
+   * snapshots are rebuilt as the days go by so rewind works immediately on a
+   * restored game.
+   */
+  static restore(save: SaveFile, world: World): Engine {
+    const cfg = DIFFICULTIES[save.difficulty]
+    const engine = new Engine(world, emptyState(save.seed, save.difficulty), cfg)
+    engine.rewinds = save.rewinds ?? 0
+
+    for (const event of save.events) {
+      engine.log.push({ seq: engine.log.length, day: engine.st.day, event })
+      applyEvent(engine.st, world, event)
+      if (event.t === 'day_ended') engine.snapshot()
+    }
+
+    engine.st.rngState = save.rngState
+    engine.rng = Rng.fromState(save.rngState)
+    return engine
   }
 }

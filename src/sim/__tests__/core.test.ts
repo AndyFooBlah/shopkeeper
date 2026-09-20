@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Rng, seedFromString } from '../rng'
 import { USD_1880, format, formatColloquial, major, parsePrice } from '../money'
-import { addLot, expireLots, peekCost, qtyOf, removeLots } from '../inventory'
+import { addLot, findExpiredLots, peekCost, qtyOf, removeLots } from '../inventory'
 import { fairBand, judgePrice, theoreticalUnitCost, acceptanceChance } from '../economy'
 import { BASE_RATE, forcedPrice, voluntaryPrice, voluntaryRate } from '../resale'
 import { DIFFICULTIES, isRentDay, DAYS_PER_MONTH } from '../config'
@@ -115,14 +115,15 @@ describe('inventory', () => {
     expect(peekCost(s, 'apple', 9)).toBeNull()
   })
 
-  it('expires perishable lots and leaves the rest', () => {
+  it('finds expired lots without removing them', () => {
     const s = blank()
     s.day = 10
     addLot(s, 'apple', { qty: 4, unitCost: 2, acquiredDay: 1, expiresDay: 6 })
     addLot(s, 'apple', { qty: 3, unitCost: 2, acquiredDay: 9, expiresDay: 14 })
-    const spoiled = expireLots(s, 10)
+    const spoiled = findExpiredLots(s, 10)
     expect(spoiled).toEqual([{ item: 'apple', qty: 4, cost: 8 }])
-    expect(qtyOf(s, 'apple')).toBe(3)
+    // Only the reducer removes stock, or spoilage happens twice over.
+    expect(qtyOf(s, 'apple')).toBe(7)
   })
 })
 
