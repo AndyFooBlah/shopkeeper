@@ -72,7 +72,7 @@ export function generateLetter(seed: number, playerName: string, town: string, s
     body: [
       `My dear ${playerName},`,
       `By the time this reaches you I shall have handed in the keys. I have kept the shop at ${town} for thirty-one years and ${rng.pick(AILMENTS)}, so it is yours now if you will have it.`,
-      `You will find it swept and entirely empty, which I am afraid is the honest state of it. I have enclosed ${format(STARTING_CASH)} to set you up. The rent is ${format(MONTHLY_RENT)} a month and falls due on the first, beginning the day you take the keys.`,
+      `You will find it swept and entirely empty, which I am afraid is the honest state of it. I have enclosed ${format(STARTING_CASH)} to set you up. The rent is ${format(MONTHLY_RENT)}, due every four weeks and payable the day you take the keys. It is marked on the calendar in red, so you shall have no excuse.`,
       `I have asked only this: that at the end of your first month — ${DAYS_PER_MONTH} trading days — you can show me the shop is worth more than the money I put into it. Count everything, mind: the coin in the drawer, the goods on the shelves and whatever you have bought to work with. If you can do that, ${shopName} is yours outright and I shall not say another word about it.`,
       rng.pick(WARNINGS),
       rng.pick(HOPES),

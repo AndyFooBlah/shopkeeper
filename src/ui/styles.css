@@ -169,7 +169,16 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 }
 .topbar-shop { flex: 1; min-width: 0; }
 .topbar h1 { font-size: 1.15rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-date { margin: 0; font-size: 0.78rem; color: var(--ink-faint); font-family: var(--type); }
+.topbar-date {
+  margin: 0; font-size: 0.78rem; color: var(--ink-faint); font-family: var(--type);
+  background: none; border: none; padding: 0; cursor: pointer; text-align: left;
+  text-decoration: underline dotted; text-underline-offset: 3px;
+}
+.topbar-date:hover { color: var(--ink); }
+.quiet-toggle { font-family: var(--type); font-size: 0.68rem; }
+.calendar-drop { padding: 12px 16px 0; display: flex; justify-content: center; }
+.day-done { border-color: var(--gold); border-width: 3px; }
+.day-done p { margin: 0 0 0.7rem; }
 .topbar-cash { text-align: right; }
 .cash-label { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); }
 .cash-value { font-family: var(--type); font-size: 1.3rem; }
@@ -256,6 +265,8 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .price-input.v-fair { border-color: var(--green); }
 .price-input.v-dear, .price-input.v-cheap { border-color: var(--gold); }
 .price-input.v-outrageous, .price-input.v-below_cost { border-color: var(--red); }
+.price-input.v-bad { border-color: var(--red); background: var(--paper-3); }
+.price-input::placeholder { color: var(--ink-faint); opacity: 0.55; }
 
 /* --- back room ---------------------------------------------------------- */
 .backroom { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -293,6 +304,17 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .cat-unit { display: block; font-size: 0.72rem; color: var(--ink-faint); font-style: normal; }
 .cat-price { font-family: var(--type); }
 .qty-input { width: 66px; text-align: right; }
+.shop-visit { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 12px; }
+.shop-visit .counter-view { margin-top: 0; }
+.in-cart { background: var(--paper-3); }
+.qty-stepper { display: flex; align-items: center; gap: 4px; }
+.qty-shown { font-family: var(--type); min-width: 22px; text-align: center; }
+.basket-panel { position: sticky; top: 12px; }
+.basket-full { border-color: var(--gold); }
+.basket-lines { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.basket-lines td { padding: 0.25rem 0.3rem; border-bottom: 1px solid var(--rule); }
+.basket-total td { border-top: 2px solid var(--rule); font-weight: 700; font-family: var(--type); }
+.basket-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 0.7rem; }
 .basket { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 2px solid var(--rule); font-family: var(--type); flex-wrap: wrap; }
 
 /* --- journals ----------------------------------------------------------- */
@@ -380,6 +402,40 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
   resize: vertical;
 }
 
+/* --- the wall calendar --- */
+.calendar { max-width: 340px; }
+.calendar-head { display: flex; align-items: center; gap: 8px; }
+.calendar-head h2 { flex: 1; text-align: center; border: none; margin: 0; padding: 0; font-size: 1.1rem; }
+.calendar-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.calendar-grid th {
+  font-family: var(--type); font-size: 0.62rem; color: var(--ink-faint);
+  padding: 0.25rem 0; border-bottom: 2px solid var(--rule); text-align: center;
+}
+.calendar-grid td { height: 34px; text-align: center; vertical-align: middle; position: relative; border: 1px solid var(--rule); }
+.cal-pad { border: none !important; }
+.cal-date { font-family: var(--type); font-size: 0.8rem; }
+.cal-closed { background: repeating-linear-gradient(45deg, transparent, transparent 3px, var(--rule) 3px, var(--rule) 4px); opacity: 0.45; }
+.cal-past .cal-date { opacity: 0.45; }
+.cal-cross {
+  position: absolute; inset: 4px; pointer-events: none;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), var(--ink-faint) 50%, transparent calc(50% + 1px)),
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--ink-faint) 50%, transparent calc(50% + 1px));
+  opacity: 0.7;
+}
+.cal-today { outline: 3px solid var(--gold); outline-offset: -3px; }
+.cal-today .cal-date { font-weight: 700; }
+.cal-rent .cal-date { color: var(--red); font-weight: 700; }
+.cal-mark {
+  display: block; font-family: var(--type); font-size: 0.5rem;
+  text-transform: uppercase; letter-spacing: 0.04em; color: var(--red); line-height: 1;
+}
+.calendar-key { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.72rem; color: var(--ink-faint); margin: 0.6rem 0 0; }
+.key-swatch { width: 11px; height: 11px; display: inline-block; border: 1px solid var(--rule); margin-left: 8px; }
+.calendar-key .key-swatch:first-child { margin-left: 0; }
+.cal-rent-key { background: var(--red); }
+.cal-closed-key { background: repeating-linear-gradient(45deg, transparent, transparent 2px, var(--rule) 2px, var(--rule) 3px); }
+
 /* --- the clock ---------------------------------------------------------- */
 .clock { flex: none; }
 .clock-case { fill: #4a3722; stroke: #2e2113; stroke-width: 1.5; }
@@ -396,7 +452,8 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 /* --- narrow ------------------------------------------------------------- */
 @media (max-width: 860px) {
-  .shopfloor, .backroom { grid-template-columns: 1fr; }
+  .shopfloor, .backroom, .shop-visit { grid-template-columns: 1fr; }
+  .basket-panel { position: static; }
   .backroom .panel:first-child { grid-row: auto; }
   .topbar { flex-wrap: wrap; }
   .workspace { padding: 12px 16px; }

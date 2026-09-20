@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
+import { play } from '../sound'
 
 /**
  * The town: suppliers, the appliance shop and the library.
@@ -54,7 +55,7 @@ export function Town({
         </p>
         <div className="town-map">
           {suppliers.map((s) => (
-            <button key={s.id} className="shopfront" onClick={() => setOpenShop(s.id)}>
+            <button key={s.id} className="shopfront" onClick={() => { play('door'); setOpenShop(s.id) }}>
               <span className="shopfront-sign">{s.name}</span>
               <span className="shopfront-blurb">{s.blurb}</span>
               <span className="shopfront-walk">
@@ -63,7 +64,7 @@ export function Town({
             </button>
           ))}
           {Object.keys(w.books).length > 0 && (
-            <button className="shopfront shopfront-library" onClick={() => setOpenShop('library')}>
+            <button className="shopfront shopfront-library" onClick={() => { play('door'); setOpenShop('library') }}>
               <span className="shopfront-sign">The Town Library</span>
               <span className="shopfront-blurb">
                 Quiet, dusty, and the only place to learn a new trade.
@@ -113,85 +114,146 @@ export function Town({
     )
   }
 
-  const shop = w.suppliers[openShop]
+  const shop = w.suppliers[openShop]!
   const goods = Object.values(w.items).filter((i) => i.supplier === openShop)
+  const priceOf = (g: (typeof goods)[number]) =>
+    g.kind === 'equipment'
+      ? Math.round((g.listPrice ?? 0) * engine.cfg.economy.equipmentPriceMul)
+      : (g.listPrice ?? 0)
+
+  const cartLines = goods
+    .map((g) => ({ g, qty: order[g.id] ?? 0 }))
+    .filter((l) => l.qty > 0)
+  const total = cartLines.reduce((n, l) => n + priceOf(l.g) * l.qty, 0)
+  const affordable = total <= engine.state.cash
+  const hours = engine.travelHours(openShop)
+  const enoughDay = hours <= engine.hoursLeft
+
+  const bump = (id: string, by: number, max = 999) =>
+    setOrder((o) => ({ ...o, [id]: Math.max(0, Math.min(max, (o[id] ?? 0) + by)) }))
 
   return (
     <div className="town">
-      <button className="btn btn-small" onClick={() => setOpenShop(null)}>
+      <button className="btn btn-small" onClick={() => { setOpenShop(null); setOrder({}); setNote(null) }}>
         &larr; Back to the street
       </button>
-      <section className="panel counter-view">
-        <h2>{shop?.name}</h2>
-        <p className="hint">{shop?.blurb}</p>
-        <ul className="catalogue">
-          {goods.map((g) => {
-            const price =
-              g.kind === 'equipment'
-                ? Math.round((g.listPrice ?? 0) * engine.cfg.economy.equipmentPriceMul)
-                : (g.listPrice ?? 0)
-            return (
-              <li key={g.id}>
-                <span className="cat-name">
-                  {g.name}
-                  <em className="cat-unit">per {g.unit}</em>
-                </span>
-                <span className="cat-price">{format(price)}</span>
-                {g.kind === 'equipment' ? (
-                  <button
-                    className="btn btn-small"
-                    disabled={price > engine.state.cash}
-                    onClick={() => {
-                      const res = engine.buyEquipment(g.id)
-                      setNote(res.ok ? `Bought the ${g.name}.` : res.reason)
-                      onChange()
-                    }}
-                  >
-                    Buy
-                  </button>
-                ) : (
-                  <input
-                    className="qty-input"
-                    type="number"
-                    min={0}
-                    value={order[g.id] ?? 0}
-                    onChange={(e) =>
-                      setOrder({ ...order, [g.id]: Math.max(0, Number(e.target.value)) })
-                    }
-                  />
-                )}
-              </li>
-            )
-          })}
-        </ul>
 
-        {goods.some((g) => g.kind !== 'equipment') && (
-          <div className="basket">
-            <span>
-              Basket:{' '}
-              {format(
-                goods.reduce((n, g) => n + (g.listPrice ?? 0) * (order[g.id] ?? 0), 0),
+      <div className="shop-visit">
+        <section className="panel counter-view">
+          <h2>{shop.name}</h2>
+          <p className="hint">{shop.blurb}</p>
+          <p className="hint">
+            Their board does not move, whatever you say. {hours.toFixed(1)} hours there and back.
+          </p>
+          <ul className="catalogue">
+            {goods.map((g) => {
+              const price = priceOf(g)
+              const owned = g.kind === 'equipment' && engine.state.equipment.some((e) => e.item === g.id)
+              const inCart = order[g.id] ?? 0
+              return (
+                <li key={g.id} className={inCart > 0 ? 'in-cart' : undefined}>
+                  <span className="cat-name">
+                    {g.name}
+                    <em className="cat-unit">
+                      per {g.unit}
+                      {owned && ' \u00b7 you have one'}
+                    </em>
+                  </span>
+                  <span className="cat-price">{format(price)}</span>
+                  <span className="qty-stepper">
+                    <button className="btn btn-small" onClick={() => bump(g.id, -1)} disabled={inCart === 0} aria-label={`One fewer ${g.name}`}>
+                      &minus;
+                    </button>
+                    <span className="qty-shown">{inCart}</span>
+                    <button
+                      className="btn btn-small"
+                      onClick={() => bump(g.id, 1, g.kind === 'equipment' ? 1 : 999)}
+                      aria-label={`One more ${g.name}`}
+                    >
+                      +
+                    </button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
+        <section className={`panel basket-panel ${cartLines.length > 0 ? 'basket-full' : ''}`}>
+          <h2>Your basket</h2>
+          {cartLines.length === 0 ? (
+            <p className="empty">Nothing in it yet. Nothing is bought until you say so.</p>
+          ) : (
+            <>
+              <table className="basket-lines">
+                <tbody>
+                  {cartLines.map(({ g, qty }) => (
+                    <tr key={g.id}>
+                      <td>
+                        {qty} &times; {g.name}
+                      </td>
+                      <td className="num">{format(priceOf(g) * qty)}</td>
+                      <td>
+                        <button className="btn btn-small" onClick={() => setOrder((o) => ({ ...o, [g.id]: 0 }))} aria-label={`Take out the ${g.name}`}>
+                          &times;
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="basket-total">
+                    <td>Altogether</td>
+                    <td className="num">{format(total)}</td>
+                    <td />
+                  </tr>
+                  <tr>
+                    <td className="muted">Left in the drawer after</td>
+                    <td className={`num ${affordable ? '' : 'spent'}`}>
+                      {format(engine.state.cash - total)}
+                    </td>
+                    <td />
+                  </tr>
+                </tbody>
+              </table>
+
+              {!affordable && (
+                <p className="counter-reply spent">That comes to more than you have.</p>
               )}
-            </span>
-            <button
-              className="btn btn-primary"
-              onClick={() => {
-                const lines = Object.entries(order)
-                  .filter(([, q]) => q > 0)
-                  .map(([item, qty]) => ({ item, qty }))
-                if (lines.length === 0) return
-                const res = engine.buySupplies(openShop, lines)
-                setNote(res.ok ? 'Loaded up and walked back.' : res.reason)
-                if (res.ok) setOrder({})
-                onChange()
-              }}
-            >
-              Buy and walk back
-            </button>
-          </div>
-        )}
-        {note && <p className="counter-reply">{note}</p>}
-      </section>
+              {!enoughDay && (
+                <p className="counter-reply spent">
+                  Not enough of the day left to walk there and back.
+                </p>
+              )}
+
+              <div className="basket-actions">
+                <button
+                  className="btn btn-primary"
+                  disabled={!affordable || !enoughDay}
+                  onClick={() => {
+                    const supplies = cartLines.filter((l) => l.g.kind !== 'equipment').map((l) => ({ item: l.g.id, qty: l.qty }))
+                    const kit = cartLines.filter((l) => l.g.kind === 'equipment').map((l) => l.g.id)
+                    const res = engine.buyCart(openShop, supplies, kit)
+                    if (res.ok) {
+                      play('coins')
+                      setNote(`Paid ${format(res.value.total)} and walked back.`)
+                      setOrder({})
+                    } else {
+                      play('thud')
+                      setNote(res.reason)
+                    }
+                    onChange()
+                  }}
+                >
+                  Buy it and walk back
+                </button>
+                <button className="btn" onClick={() => setOrder({})}>
+                  Change my mind
+                </button>
+              </div>
+            </>
+          )}
+          {note && <p className="counter-reply">{note}</p>}
+        </section>
+      </div>
     </div>
   )
 }

@@ -395,6 +395,64 @@ export class Engine {
     return done
   }
 
+  /**
+   * One visit to one shop: supplies and equipment together, one trip out.
+   *
+   * Buying item by item charged a fresh round trip for each, which is not how
+   * going to the shops works and quietly punished a player for filling a
+   * basket. The whole order is priced first and refused as a whole if it
+   * cannot be afforded, so nothing is half-bought.
+   */
+  buyCart(
+    supplier: SupplierId,
+    lines: { item: ItemId; qty: number }[],
+    equipment: ItemId[] = [],
+  ): Result<{ total: Minor; hours: number }> {
+    const sup = this.world.suppliers[supplier]
+    if (!sup) return fail('No such shop in town.')
+    if (this.active) return fail('There is a customer at the counter.')
+
+    const priced: { item: ItemId; qty: number; unitPrice: Minor }[] = []
+    let total = 0
+    for (const line of lines) {
+      if (line.qty <= 0) continue
+      const def = this.world.items[line.item]
+      if (!def || def.listPrice === undefined) return fail(`${line.item} is not for sale here.`)
+      if (def.supplier !== supplier) return fail(`${def.name} is not sold at ${sup.name}.`)
+      if (def.kind === 'equipment') return fail('Equipment goes in the equipment list.')
+      priced.push({ item: line.item, qty: line.qty, unitPrice: def.listPrice })
+      total += def.listPrice * line.qty
+    }
+
+    const kit: { item: ItemId; price: Minor }[] = []
+    for (const item of equipment) {
+      const def = this.world.items[item]
+      if (!def || def.kind !== 'equipment' || def.listPrice === undefined) {
+        return fail('That is not a piece of equipment.')
+      }
+      if (def.supplier !== supplier) return fail(`${def.name} is not sold at ${sup.name}.`)
+      const price = Math.round(def.listPrice * this.cfg.economy.equipmentPriceMul)
+      kit.push({ item, price })
+      total += price
+    }
+
+    if (priced.length === 0 && kit.length === 0) return fail('The basket is empty.')
+    if (total > this.st.cash) return fail('There is not enough money in the drawer for all that.')
+
+    const hours = sup.travelHours * 2
+    const trip = this.spendHours(hours, `Trip to ${sup.name}`, true)
+    if (!trip.ok) return trip
+
+    if (priced.length > 0) this.emit({ t: 'supplies_bought', supplier, lines: priced, total: priced.reduce((n, l) => n + l.unitPrice * l.qty, 0) })
+    for (const k of kit) this.emit({ t: 'equipment_bought', item: k.item, price: k.price })
+    return { ok: true, value: { total, hours } }
+  }
+
+  /** Hours a round trip to this shop would cost. */
+  travelHours(supplier: SupplierId): number {
+    return (this.world.suppliers[supplier]?.travelHours ?? 1) * 2
+  }
+
   buyEquipment(item: ItemId): Result {
     const def = this.world.items[item]
     if (!def || def.kind !== 'equipment' || def.listPrice === undefined) {
@@ -782,6 +840,52 @@ export class Engine {
   /** Convenience for tests and the harness. */
   stockOf(item: ItemId): number {
     return qtyOf(this.st, item)
+  }
+
+  /**
+   * Whether there is anything left worth doing today.
+   *
+   * When the hours have run down there is often no legal move left but to
+   * close, and a player can sit staring at a shop wondering what they have
+   * missed. This lets the UI say so plainly rather than leaving them to work
+   * it out from four greyed-out buttons.
+   */
+  whatIsLeftToday(): {
+    customersWaiting: number
+    canTravel: boolean
+    canMake: boolean
+    ordersReady: number
+    anything: boolean
+  } {
+    const left = this.st.dayOpen
+      ? this.st.todaysArrivals
+          .slice(this.st.arrivalIndex)
+          .filter((a) => a.atHour <= this.cfg.time.workingHours).length
+      : 0
+
+    const cheapestTrip = Math.min(
+      ...Object.values(this.world.suppliers).map((s) => s.travelHours * 2),
+      Number.POSITIVE_INFINITY,
+    )
+    const canTravel = this.hoursLeft >= cheapestTrip
+
+    const canMake = this.st.knownRecipes.some((id) => {
+      const r = this.world.recipes[id]
+      if (!r) return false
+      if (r.hours * this.cfg.time.productionSpeedMul > this.hoursLeft) return false
+      if (!r.equipment.every((e) => this.st.equipment.some((q) => q.item === e))) return false
+      return r.inputs.every((i) => hasQty(this.st, i.item, i.qty))
+    })
+
+    const ordersReady = this.ordersDue().filter((o) => hasQty(this.st, o.item, o.qty)).length
+
+    return {
+      customersWaiting: left,
+      canTravel,
+      canMake,
+      ordersReady,
+      anything: left > 0 || canTravel || canMake || ordersReady > 0,
+    }
   }
 
   /** Orders promised for this day or already overdue, oldest first. */

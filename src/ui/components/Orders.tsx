@@ -1,6 +1,7 @@
 import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
 import { describeQty } from '../../sim/naming'
+import { play } from '../sound'
 
 /**
  * Orders promised and coming due.
@@ -38,6 +39,7 @@ export function OrdersDue({ engine, onChange }: { engine: Engine; onChange: () =
                 disabled={!ready}
                 onClick={() => {
                   engine.fulfilOrder(o.id)
+                  play('coins')
                   onChange()
                 }}
               >

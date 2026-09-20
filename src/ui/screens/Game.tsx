@@ -4,7 +4,7 @@ import type { SaveFile } from '../../sim/save'
 import { useGame } from '../useGame'
 import { generateLetter, type Letter } from '../../content/letter'
 import { format } from '../../sim/money'
-import { DAYS_PER_MONTH, GAME_LENGTH_DAYS, monthOf } from '../../sim/config'
+import { DAYS_PER_MONTH } from '../../sim/config'
 import { buildFeed } from '../feed'
 import { Clock } from '../components/Clock'
 import { SignBoard } from '../components/SignBoard'
@@ -14,6 +14,9 @@ import { Town } from '../components/Town'
 import { Journals } from '../components/Journals'
 import { OrdersDue } from '../components/Orders'
 import { Epilogue } from './Epilogue'
+import { Calendar } from '../components/Calendar'
+import { formatDate } from '../../sim/calendar'
+import { isMuted, play, playTimePassing, setMuted } from '../sound'
 
 type View = 'shop' | 'back' | 'town' | 'journals'
 
@@ -39,6 +42,20 @@ export function GameScreen({
   const game = useGame(restore ? { playerName, difficulty, restore } : { playerName, difficulty })
   const [view, setView] = useState<View>('shop')
   const [verdictSeen, setVerdictSeen] = useState(false)
+  const [showCalendar, setShowCalendar] = useState(false)
+  const [quiet, setQuiet] = useState(isMuted())
+
+  /**
+   * Any command may move the clock, so the clock is watched here rather than
+   * at a dozen call sites. A trip out or an afternoon's baking gets a few
+   * ticks and the hour striking if it turned.
+   */
+  const act = <T,>(command: () => T): T => {
+    const before = engine.state.hour
+    const result = run(command)
+    playTimePassing(before, engine.state.hour)
+    return result
+  }
   const { engine, run, tick } = game
   const st = engine.state
 
@@ -56,6 +73,7 @@ export function GameScreen({
   if (showLetter) return <LetterComponent letter={letter} onRead={onLetterRead} />
 
   const lost = st.status === 'lost'
+  const left = engine.whatIsLeftToday()
 
   // The month is up, or the shop is gone. Either way it is read once.
   const verdictDue = !verdictSeen && (lost || (st.day >= DAYS_PER_MONTH && !st.dayOpen))
@@ -69,18 +87,34 @@ export function GameScreen({
     )
   }
 
-  const dayLabel = st.day === 0 ? 'Not opened yet' : `Day ${st.day} of ${GAME_LENGTH_DAYS}`
 
   return (
     <div className="screen screen-game">
       <header className="topbar">
         <div className="topbar-shop">
           <h1>{game.shopName}</h1>
-          <p className="topbar-date">
-            {dayLabel} &middot; month {monthOf(Math.max(st.day, 1))} &middot;{' '}
+          <button
+            className="topbar-date"
+            onClick={() => setShowCalendar((v) => !v)}
+            title="Show the calendar"
+          >
+            {st.day === 0 ? 'Not opened yet' : formatDate(st.day)} &middot;{' '}
             {st.dayOpen ? `${engine.hoursLeft.toFixed(1)} hours left` : 'shut'}
-          </p>
+          </button>
         </div>
+        <button
+          className="btn btn-small quiet-toggle"
+          onClick={() => {
+            const next = !quiet
+            setMuted(next)
+            setQuiet(next)
+            if (!next) play('bell')
+          }}
+          aria-pressed={quiet}
+          title={quiet ? 'Turn the sound on' : 'Turn the sound off'}
+        >
+          {quiet ? 'sound off' : 'sound on'}
+        </button>
         <div className="topbar-cash">
           <span className="cash-label">In the drawer</span>
           <span className="cash-value">{format(st.cash)}</span>
@@ -95,6 +129,12 @@ export function GameScreen({
       {st.status === 'month1_passed' && (
         <div className="banner banner-won">
           <strong>The shop is yours.</strong> Trading on past the first month.
+        </div>
+      )}
+
+      {showCalendar && (
+        <div className="calendar-drop">
+          <Calendar day={Math.max(1, st.day)} />
         </div>
       )}
 
@@ -127,12 +167,24 @@ export function GameScreen({
           </button>
         )}
         {!st.dayOpen && !lost && (
-          <button className="btn btn-primary" onClick={() => run(() => engine.startDay())}>
+          <button
+            className="btn btn-primary"
+            onClick={() => {
+              play('door')
+              run(() => engine.startDay())
+            }}
+          >
             {st.day === 0 ? 'Open the shop' : 'Open up for day ' + (st.day + 1)}
           </button>
         )}
         {st.dayOpen && (
-          <button className="btn" onClick={() => run(() => engine.endDay())}>
+          <button
+            className={`btn ${left.anything ? '' : 'btn-primary'}`}
+            onClick={() => {
+              play('sign')
+              run(() => engine.endDay())
+            }}
+          >
             Hang the closed sign
           </button>
         )}
@@ -142,8 +194,27 @@ export function GameScreen({
         {view === 'shop' && (
           <div className="shopfloor">
             <div className="shopfloor-left">
-              <OrdersDue engine={engine} onChange={() => run(() => undefined)} />
-              <Counter engine={engine} onChange={() => run(() => undefined)} />
+              {st.dayOpen && !left.anything && (
+                <section className="panel day-done">
+                  <h2>The day is done</h2>
+                  <p>
+                    Nobody left to serve, nothing you can make with what is on the
+                    shelves, and not enough of the day to walk anywhere. Time to
+                    hang the sign and go up.
+                  </p>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => {
+                      play('sign')
+                      run(() => engine.endDay())
+                    }}
+                  >
+                    Hang the closed sign and go up
+                  </button>
+                </section>
+              )}
+              <OrdersDue engine={engine} onChange={() => act(() => undefined)} />
+              <Counter engine={engine} onChange={() => act(() => undefined)} />
               <SignBoard engine={engine} onChange={() => run(() => undefined)} />
             </div>
             <section className="panel feed">
@@ -173,11 +244,11 @@ export function GameScreen({
             </section>
           </div>
         )}
-        {view === 'back' && <BackRoom engine={engine} onChange={() => run(() => undefined)} />}
+        {view === 'back' && <BackRoom engine={engine} onChange={() => act(() => undefined)} />}
         {view === 'town' && (
           <Town
             engine={engine}
-            onChange={() => run(() => undefined)}
+            onChange={() => act(() => undefined)}
             onGoToCounter={() => setView('shop')}
           />
         )}

@@ -2,6 +2,7 @@ import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
 import { qtyOf } from '../../sim/inventory'
 import { displayCost } from '../../sim/economy'
+import { play } from '../sound'
 
 /** Stock, equipment and the work of making things. */
 export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () => void }) {
@@ -36,7 +37,8 @@ export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () =>
                     className="btn btn-small"
                     disabled={!can}
                     onClick={() => {
-                      engine.produce(r.id, 1)
+                      const res = engine.produce(r.id, 1)
+                      play(res.ok ? 'chalk' : 'thud')
                       onChange()
                     }}
                   >
@@ -85,6 +87,7 @@ export function BackRoom({ engine, onChange }: { engine: Engine; onChange: () =>
                 className="btn btn-small"
                 onClick={() => {
                   engine.sellEquipment(e.item)
+                  play('coins')
                   onChange()
                 }}
               >

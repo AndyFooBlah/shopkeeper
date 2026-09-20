@@ -302,3 +302,86 @@ describe('engine: losing the shop', () => {
     expect(engine.state.status).toBe('lost')
   })
 })
+
+describe('one visit, one trip', () => {
+  it('charges a single round trip for a whole basket', () => {
+    const { engine, gen } = newGame(41)
+    engine.startDay()
+    const supplier = Object.keys(gen.world.suppliers).find((s) => s !== 'appliance')!
+    const goods = Object.values(gen.world.items).filter((i) => i.supplier === supplier && i.kind === 'raw')
+    if (goods.length < 2) return
+
+    const before = engine.hoursLeft
+    const res = engine.buyCart(supplier, goods.slice(0, 3).map((g) => ({ item: g.id, qty: 4 })))
+    expect(res.ok, res.ok ? '' : res.reason).toBe(true)
+    if (!res.ok) return
+    // Three items, one walk -- not three walks.
+    expect(before - engine.hoursLeft).toBeCloseTo(engine.travelHours(supplier), 5)
+    for (const g of goods.slice(0, 3)) expect(engine.stockOf(g.id)).toBe(4)
+  })
+
+  it('refuses the whole basket rather than half-buying it', () => {
+    const { engine, gen } = newGame(42)
+    engine.startDay()
+    const supplier = Object.keys(gen.world.suppliers).find((s) => s !== 'appliance')!
+    const goods = Object.values(gen.world.items).filter((i) => i.supplier === supplier && i.kind === 'raw')
+    if (goods.length === 0) return
+
+    const res = engine.buyCart(supplier, [{ item: goods[0]!.id, qty: 1_000_000 }])
+    expect(res.ok).toBe(false)
+    expect(engine.stockOf(goods[0]!.id)).toBe(0)
+    // And no time was spent walking to a shop we could not buy from.
+    expect(engine.hoursLeft).toBe(engine.cfg.time.workingHours)
+  })
+
+  it('will not sell goods from the wrong shop', () => {
+    const { engine, gen } = newGame(43)
+    engine.startDay()
+    const suppliers = Object.keys(gen.world.suppliers).filter((s) => s !== 'appliance')
+    if (suppliers.length < 2) return
+    const wrongShop = suppliers[1]!
+    const goods = Object.values(gen.world.items).filter((i) => i.supplier === suppliers[0])
+    if (goods.length === 0) return
+    expect(engine.buyCart(wrongShop, [{ item: goods[0]!.id, qty: 1 }]).ok).toBe(false)
+  })
+})
+
+describe('knowing when the day is done', () => {
+  it('reports customers still to come at the start of a day', () => {
+    const { engine } = newGame(44)
+    engine.startDay()
+    const left = engine.whatIsLeftToday()
+    expect(left.customersWaiting).toBeGreaterThanOrEqual(0)
+    expect(left.canTravel).toBe(true)
+    expect(left.anything).toBe(true)
+  })
+
+  it('says there is nothing left when the hours have run out', () => {
+    const { engine, gen } = newGame(45)
+    engine.startDay()
+    // Serve everyone, then burn the day down with trips.
+    let c = engine.nextCustomer()
+    while (c) {
+      engine.turnAway()
+      c = engine.nextCustomer()
+    }
+    const supplier = Object.keys(gen.world.suppliers)[0]!
+    const good = Object.values(gen.world.items).find((i) => i.supplier === supplier && i.kind === 'raw')
+    if (good) {
+      while (engine.buyCart(supplier, [{ item: good.id, qty: 1 }]).ok) {
+        /* spend the day walking */
+      }
+    }
+    const left = engine.whatIsLeftToday()
+    expect(left.customersWaiting).toBe(0)
+    expect(left.canTravel).toBe(false)
+    expect(left.anything).toBe(false)
+  })
+
+  it('reports nothing left once the shop is shut', () => {
+    const { engine } = newGame(46)
+    engine.startDay()
+    engine.endDay()
+    expect(engine.whatIsLeftToday().customersWaiting).toBe(0)
+  })
+})
