@@ -26,6 +26,7 @@ import { hasQty, expireLots, peekCost, qtyOf } from './inventory'
 import { displayCost, fairBand, judgePrice, demandedQty } from './economy'
 import { forcedPrice, voluntaryPrice } from './resale'
 import { netWorth, passesMonth1 } from './score'
+import { isMarketWeekDay, weekIndexOf, weeklyLiving } from './living'
 import {
   type Arrival,
   type TownProfile,
@@ -148,6 +149,9 @@ export class Engine {
       if (this.statusNow() === 'lost') return done
     }
 
+    this.settleLiving(day)
+    if (this.statusNow() === 'lost') return done
+
     driftProfile(this.st.profile, this.rng, this.cfg)
     const arrivals = generateArrivals(
       this.st,
@@ -196,6 +200,30 @@ export class Engine {
 
     this.emit({ t: 'game_lost', reason: 'The rent could not be paid and the shop was lost.' })
     return done
+  }
+
+  /**
+   * The player's own keep, once a week.
+   *
+   * Not a decision the player makes. A young person living over the shop eats
+   * beans when money is tight and a bit of meat when it is not, and the basket
+   * follows the shop's fortunes on its own. If they cannot afford even the
+   * cheapest week they spend what they have: going hungry is not a way to lose
+   * the shop -- the rent is.
+   */
+  private settleLiving(day: number): void {
+    if (!isMarketWeekDay(day)) return
+    this.st.day = day
+    const week = weeklyLiving(this.st, this.world, weekIndexOf(day))
+    const total = Math.min(week.total, Math.max(0, this.st.cash))
+    if (total <= 0) return
+    this.emit({
+      t: 'living_bought',
+      tier: week.tier,
+      lines: week.lines,
+      total,
+      note: week.note,
+    })
   }
 
   /** Close up. Handles spoilage, missed orders and the month-1 verdict. */

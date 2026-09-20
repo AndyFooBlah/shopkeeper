@@ -216,6 +216,10 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
       spend(state, 'rent', `Rent for the shop`, ev.amount)
       break
 
+    case 'living_bought':
+      spend(state, 'living', `Your own keep \u2014 ${ev.lines.map((l) => l.what).join(', ')}`, ev.total)
+      break
+
     case 'spoiled': {
       let total = 0
       const parts: string[] = []

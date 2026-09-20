@@ -88,6 +88,13 @@ export type GameEvent =
       forced: boolean
     }
   | { t: 'rent_paid'; amount: Minor; day: number }
+  | {
+      t: 'living_bought'
+      tier: string
+      lines: { what: string; cost: Minor }[]
+      total: Minor
+      note: string
+    }
   | { t: 'spoiled'; lines: { item: ItemId; qty: number; cost: Minor }[] }
   | { t: 'profile_drifted'; item: ItemId; weight: number }
   | { t: 'politeness_judged'; customer: CustomerId; score: number; note?: string }

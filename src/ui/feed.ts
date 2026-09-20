@@ -127,6 +127,14 @@ export function buildFeed(events: readonly LoggedEvent[], world: World, day: num
         })
         break
 
+      case 'living_bought':
+        out.push({
+          seq: le.seq,
+          kind: 'money',
+          text: `Your own keep \u2014 ${format(ev.total)}. ${ev.note}`,
+        })
+        break
+
       case 'rent_paid':
         out.push({ seq: le.seq, kind: 'money', text: `Paid the rent — ${format(ev.amount)}.` })
         break

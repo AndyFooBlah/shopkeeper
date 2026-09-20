@@ -132,6 +132,7 @@ export type LedgerKind =
   | 'rent'
   | 'library_fee'
   | 'spoilage'
+  | 'living'
 
 export interface LedgerEntry {
   day: number

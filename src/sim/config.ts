@@ -63,7 +63,7 @@ export const STARTING_RECIPES = 3
 
 export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   easy: {
-    economy: { customersPerDay: 36, conversationRate: 0.16, bandLow: 1.25, bandHigh: 1.75, tolerance: 0.6, equipmentPriceMul: 0.55 },
+    economy: { customersPerDay: 39, conversationRate: 0.15, bandLow: 1.25, bandHigh: 1.75, tolerance: 0.6, equipmentPriceMul: 0.55 },
     demand: { concentration: 0.85, driftPerDay: 0 },
     time: { workingHours: 13, productionSpeedMul: 0.42 },
     resale: { ladder: false, gossip: false },
@@ -71,7 +71,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
     content: { sanitised: true },
   },
   medium: {
-    economy: { customersPerDay: 22, conversationRate: 0.25, bandLow: 1.3, bandHigh: 1.6, tolerance: 0.5, equipmentPriceMul: 0.9 },
+    economy: { customersPerDay: 25, conversationRate: 0.23, bandLow: 1.3, bandHigh: 1.6, tolerance: 0.5, equipmentPriceMul: 0.9 },
     demand: { concentration: 0.5, driftPerDay: 0.04 },
     time: { workingHours: 11, productionSpeedMul: 0.85 },
     resale: { ladder: true, gossip: true },
