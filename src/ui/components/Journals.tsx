@@ -5,9 +5,10 @@ import { monthSummaries, netWorth } from '../../sim/score'
 import { DAYS_PER_MONTH, STARTING_CASH } from '../../sim/config'
 import { Rewind } from './Rewind'
 import { Charts } from './Charts'
+import { Diary } from './Diary'
 import { describeQty } from '../../sim/naming'
 
-type Tab = 'ledger' | 'charts' | 'recipes' | 'orders' | 'rewind'
+type Tab = 'ledger' | 'charts' | 'diary' | 'recipes' | 'orders' | 'rewind'
 
 /**
  * The journals. All written by the shop, none by the player.
@@ -25,7 +26,7 @@ export function Journals({ engine, onChange }: { engine: Engine; onChange: () =>
   return (
     <div className="journals">
       <nav className="subnav">
-        {(['ledger', 'charts', 'recipes', 'orders', 'rewind'] as Tab[]).map((t) => (
+        {(['ledger', 'charts', 'diary', 'recipes', 'orders', 'rewind'] as Tab[]).map((t) => (
           <button
             key={t}
             className={`subnav-btn ${tab === t ? 'on' : ''}`}
@@ -35,17 +36,20 @@ export function Journals({ engine, onChange }: { engine: Engine; onChange: () =>
               ? 'Accounts'
               : t === 'charts'
                 ? 'How it is going'
-                : t === 'recipes'
-                  ? 'Recipe journal'
-                  : t === 'orders'
-                    ? 'Order book'
-                    : 'Going back'}
+                : t === 'diary'
+                  ? 'Diary'
+                  : t === 'recipes'
+                    ? 'Recipe journal'
+                    : t === 'orders'
+                      ? 'Order book'
+                      : 'Going back'}
           </button>
         ))}
       </nav>
 
       {tab === 'ledger' && <Ledger engine={engine} />}
       {tab === 'charts' && <Charts engine={engine} />}
+      {tab === 'diary' && <Diary engine={engine} onChange={onChange} />}
       {tab === 'rewind' && <Rewind engine={engine} onChange={onChange} />}
 
       {tab === 'recipes' && (

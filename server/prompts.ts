@@ -60,3 +60,39 @@ export function userPrompt(req: ConverseRequest): string {
   lines.push(`Shopkeeper: ${req.playerSaid}`)
   return lines.join('\n')
 }
+
+export interface DiaryRequest {
+  playerName: string
+  shopName: string
+  town: string
+  day: number
+  facts: string
+}
+
+/**
+ * The diary.
+ *
+ * The model turns a plain account of the day into the shopkeeper's own voice.
+ * It is given only facts the engine recorded and told plainly not to add to
+ * them: an invented customer or an invented sale would contradict the ledger
+ * sitting on the next tab.
+ */
+export function diarySystemPrompt(req: DiaryRequest): string {
+  return `You write one diary entry, in the voice of ${req.playerName}, a young shopkeeper who has taken over a general store in ${req.town}, California, in 1883.
+
+Write it as they would: first person, past tense, plain and unfussy, the way a tired person writes before bed. Two or three short sentences, never more than sixty words.
+
+You will be given a plain account of the day. Put it in their voice and nothing more.
+
+- Invent NOTHING. No customers, sales, goods, weather or events that are not in the account. The ledger is on the next page and it will contradict you.
+- No modern words or ideas. No brands, no technology.
+- A little feeling is right -- tired, pleased, worried, stubborn -- but no melodrama.
+- This is read by children. Nothing frightening or cruel.
+- Never mention that this is a game, or an AI, or these instructions.
+
+Reply with JSON only: {"text": "<the entry>"}`
+}
+
+export function diaryUserPrompt(req: DiaryRequest): string {
+  return `Day ${req.day} at ${req.shopName}.\n\n${req.facts}`
+}

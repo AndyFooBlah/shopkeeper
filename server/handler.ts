@@ -1,4 +1,4 @@
-import { MissingKeyError, converse } from './gemini'
+import { MissingKeyError, converse, diary } from './gemini'
 import { MAX_PLAYER_CHARS, type ConverseRequest } from '../src/ai/contract'
 
 /**
@@ -40,6 +40,22 @@ export async function handle(req: MiniRequest): Promise<MiniResponse> {
   if (path === '/api/health') {
     // Reports only WHETHER a key is configured, never any part of it.
     return { status: 200, body: { ok: true, model: Boolean(process.env.GEMINI_API_KEY) } }
+  }
+
+  if (path === '/api/diary') {
+    if (req.method !== 'POST') return { status: 405, body: { error: 'use POST' } }
+    if (overRateLimit()) return { status: 429, body: { error: 'too many requests' } }
+    const d = req.body as { facts?: unknown } | undefined
+    if (!d || typeof d.facts !== 'string' || d.facts.length > 2000) {
+      return { status: 400, body: { error: 'malformed request' } }
+    }
+    try {
+      return { status: 200, body: { text: await diary(req.body as Parameters<typeof diary>[0]) } }
+    } catch (err) {
+      if (err instanceof MissingKeyError) return { status: 503, body: { error: 'unavailable' } }
+      console.error('[diary]', err instanceof Error ? err.message : err)
+      return { status: 502, body: { error: 'diary failed' } }
+    }
   }
 
   if (path !== '/api/converse') return { status: 404, body: { error: 'not found' } }

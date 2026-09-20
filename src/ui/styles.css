@@ -368,6 +368,18 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .chart-note.good { color: var(--green); }
 .chart-note.bad { color: var(--red); }
 
+.diary-entries { list-style: none; margin: 0; padding: 0; }
+.diary-entries li { border-bottom: 1px solid var(--rule); padding: 0.6rem 0; }
+.diary-head { display: flex; align-items: center; gap: 8px; margin-bottom: 0.3rem; }
+.diary-head strong { flex: 1; font-family: var(--type); font-size: 0.8rem; color: var(--ink-faint); }
+.diary-actions { display: flex; gap: 4px; }
+.diary-text { font-family: var(--display); font-size: 1.05rem; line-height: 1.6; margin: 0; }
+.diary-edit {
+  width: 100%; font-family: var(--display); font-size: 1.05rem; line-height: 1.6;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--rule); padding: 0.5rem;
+  resize: vertical;
+}
+
 /* --- the clock ---------------------------------------------------------- */
 .clock { flex: none; }
 .clock-case { fill: #4a3722; stroke: #2e2113; stroke-width: 1.5; }

@@ -1,4 +1,4 @@
-import { systemPrompt, userPrompt } from './prompts'
+import { diarySystemPrompt, diaryUserPrompt, systemPrompt, userPrompt, type DiaryRequest } from './prompts'
 import type { ConverseRequest, ConverseResponse, Proposal } from '../src/ai/contract'
 
 /**
@@ -157,4 +157,38 @@ export function normalise(raw: unknown): ConverseResponse {
   }
 
   return { say, proposal, politeness, source: 'model' }
+}
+
+/** One diary entry, in the shopkeeper's voice. */
+export async function diary(req: DiaryRequest, signal?: AbortSignal): Promise<string> {
+  const key = process.env.GEMINI_API_KEY
+  if (!key) throw new MissingKeyError('GEMINI_API_KEY is not set')
+
+  const res = await fetch(`${ENDPOINT}/${MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    signal: signal ?? null,
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: diarySystemPrompt(req) }] },
+      contents: [{ role: 'user', parts: [{ text: diaryUserPrompt(req) }] }],
+      generationConfig: {
+        temperature: 0.9,
+        thinkingConfig: { thinkingBudget: 0 },
+        maxOutputTokens: 300,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'object',
+          properties: { text: { type: 'string' } },
+          required: ['text'],
+        },
+      },
+    }),
+  })
+
+  if (!res.ok) throw new Error(`gemini ${res.status}`)
+  const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+  const raw = json.candidates?.[0]?.content?.parts?.[0]?.text
+  if (!raw) throw new Error('gemini returned no content')
+  const parsed = JSON.parse(raw) as { text?: unknown }
+  return typeof parsed.text === 'string' ? parsed.text : ''
 }
