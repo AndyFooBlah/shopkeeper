@@ -64,7 +64,19 @@ export type GameEvent =
       /** True when nobody was minding the shop. */
       unattended: boolean
     }
-  | { t: 'customer_left'; customer: CustomerId; reason: string }
+  | {
+      t: 'customer_left'
+      customer: CustomerId
+      /**
+       * Why they went without buying.
+       *
+       * Kept apart because they are different mistakes and only some of them
+       * are mistakes at all. "You have six but no price on them" read as "we
+       * have none", which made the shop look broken to a player staring at a
+       * full shelf.
+       */
+      reason: 'not_priced' | 'all_spoken_for' | 'not_stocked' | 'sent_away' | 'changed_mind'
+    }
   | {
       t: 'sale_made'
       customer: CustomerId

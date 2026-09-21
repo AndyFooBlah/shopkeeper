@@ -265,6 +265,12 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .board th.num, .ledger th.num { text-align: right; }
 .board td, .stock td, .ledger td { padding: 0.28rem 0.35rem; border-bottom: 1px solid var(--rule); }
 .row-out td { opacity: 0.5; }
+.row-unpriced td { background: rgba(168, 128, 31, 0.13); }
+.unpriced-warning { color: var(--gold); font-style: normal; }
+.feed-aside {
+  font-family: var(--type) !important; font-size: 0.74rem !important;
+  color: var(--gold); margin-top: 0.2rem !important;
+}
 .price-input { width: 84px; text-align: right; font-family: var(--type); padding: 0.15rem 0.35rem; }
 .price-input.v-fair { border-color: var(--green); }
 .price-input.v-dear, .price-input.v-cheap { border-color: var(--gold); }
@@ -298,6 +304,25 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .kit li span:first-child { flex: 1; }
 .order-missed { color: var(--red); }
 .order-fulfilled { color: var(--green); }
+
+.demand { border-color: var(--blue); }
+.demand-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.demand-head h2 { flex: 1; }
+.demand-window { display: flex; gap: 4px; }
+.chip-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.demand-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.demand-table th {
+  font-family: var(--type); font-size: 0.62rem; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--ink-faint);
+  border-bottom: 2px solid var(--rule); padding: 0.2rem 0.35rem; text-align: left;
+}
+.demand-table th.num { text-align: right; }
+.demand-table td { padding: 0.24rem 0.35rem; border-bottom: 1px solid var(--rule); position: relative; }
+.demand-bar {
+  position: absolute; left: 0; bottom: 0; height: 2px;
+  background: var(--series-a); opacity: 0.55;
+}
+.demand-why { font-style: normal; font-size: 0.72rem; color: var(--gold); }
 
 .shopping-list { border-color: var(--blue); }
 .plan-controls { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 0.7rem; }

@@ -854,3 +854,123 @@ describe('reading the town on price', () => {
     expect(Object.keys(engine.priceResistance())).toHaveLength(0)
   })
 })
+
+describe('why a customer went away empty-handed', () => {
+  function counterScene(seed: number) {
+    const { engine, gen } = newGame(seed)
+    engine.startDay()
+    const st = mutable(engine)
+    const arrival = st.todaysArrivals.find((a) => !a.wantsCounter)
+    return arrival ? { engine, gen, st, arrival } : null
+  }
+
+  const reasonsFor = (engine: Engine, customer: string) =>
+    engine.events
+      .filter((e) => e.event.t === 'customer_left' && e.event.customer === customer)
+      .map((e) => (e.event as { reason: string }).reason)
+
+  it('says the shelf was bare when it was', () => {
+    const scene = counterScene(95)
+    if (!scene) return
+    const { engine, arrival } = scene
+    while (engine.nextCustomer()) engine.turnAway()
+    expect(reasonsFor(engine, arrival.customer)).toContain('not_stocked')
+  })
+
+  it('says so when the goods were there but had no price', () => {
+    const scene = counterScene(96)
+    if (!scene) return
+    const { engine, st, arrival } = scene
+    // Plenty on the shelf, nothing chalked up.
+    addLot(st, arrival.wants, { qty: 50, unitCost: 3, acquiredDay: 1 })
+    while (engine.nextCustomer()) engine.turnAway()
+    // This read as "we have none", which makes the shop look broken to a
+    // player looking straight at a full shelf.
+    expect(reasonsFor(engine, arrival.customer)).toContain('not_priced')
+  })
+
+  it('says so when every last one is promised to somebody', () => {
+    const scene = counterScene(97)
+    if (!scene) return
+    const { engine, st, arrival } = scene
+    addLot(st, arrival.wants, { qty: 5, unitCost: 3, acquiredDay: 1 })
+    engine.postPrice(arrival.wants, 9)
+    st.reserved[arrival.wants] = 5
+    while (engine.nextCustomer()) engine.turnAway()
+    expect(reasonsFor(engine, arrival.customer)).toContain('all_spoken_for')
+  })
+
+  it('sells to them once a price goes up', () => {
+    const scene = counterScene(96)
+    if (!scene) return
+    const { engine, st, arrival } = scene
+    addLot(st, arrival.wants, { qty: 50, unitCost: 3, acquiredDay: 1 })
+    engine.postPrice(arrival.wants, 4)
+    while (engine.nextCustomer()) engine.turnAway()
+    expect(reasonsFor(engine, arrival.customer)).not.toContain('not_priced')
+    expect(engine.events.some((e) => e.event.t === 'sale_made')).toBe(true)
+  })
+})
+
+describe('what the town has been asking for', () => {
+  function dayOfTrade(seed: number, priced: boolean) {
+    const { engine } = newGame(seed)
+    engine.startDay()
+    const st = mutable(engine)
+    for (const a of st.todaysArrivals) {
+      if (engine.stockOf(a.wants) > 0) continue
+      addLot(st, a.wants, { qty: 200, unitCost: 3, acquiredDay: 1 })
+      if (priced) engine.postPrice(a.wants, 5)
+    }
+    while (engine.nextCustomer()) engine.turnAway()
+    return engine
+  }
+
+  it('reports demand nobody ever spoke a word about', () => {
+    // The whole point: four callers in five never reach the counter, and
+    // before this the player had no way to know they had come at all.
+    const engine = dayOfTrade(101, true)
+    const seen = engine.demandSeen()
+    expect(seen.length).toBeGreaterThan(0)
+    const wordless = engine.state.todaysArrivals.filter((a) => !a.wantsCounter)
+    expect(wordless.length).toBeGreaterThan(0)
+    for (const a of wordless) {
+      expect(seen.some((r) => r.item === a.wants)).toBe(true)
+    }
+  })
+
+  it('counts goods rather than callers, so the columns compare', () => {
+    const engine = dayOfTrade(102, true)
+    for (const r of engine.demandSeen()) {
+      const asked = engine.state.todaysArrivals
+        .filter((a) => a.wants === r.item)
+        .reduce((n, a) => n + a.qty, 0)
+      expect(r.asked).toBe(asked)
+      expect(r.sold + r.walkedTooDear + r.missedNoStock + r.missedNoPrice)
+        .toBeLessThanOrEqual(r.asked)
+    }
+  })
+
+  it('separates goods you had no price on from goods you did not have', () => {
+    const unpriced = dayOfTrade(103, false).demandSeen()
+    expect(unpriced.reduce((n, r) => n + r.missedNoPrice, 0)).toBeGreaterThan(0)
+    expect(unpriced.reduce((n, r) => n + r.missedNoStock, 0)).toBe(0)
+
+    const priced = dayOfTrade(103, true).demandSeen()
+    expect(priced.reduce((n, r) => n + r.missedNoPrice, 0)).toBe(0)
+    expect(priced.reduce((n, r) => n + r.sold, 0)).toBeGreaterThan(0)
+  })
+
+  it('only looks back as far as it is asked to', () => {
+    const { engine } = newGame(104)
+    for (let d = 0; d < 4; d++) {
+      engine.startDay()
+      while (engine.nextCustomer()) engine.turnAway()
+      engine.closeShop()
+      engine.endDay()
+    }
+    const week = engine.demandSeen(7).reduce((n, r) => n + r.asked, 0)
+    const yesterday = engine.demandSeen(1).reduce((n, r) => n + r.asked, 0)
+    expect(week).toBeGreaterThan(yesterday)
+  })
+})

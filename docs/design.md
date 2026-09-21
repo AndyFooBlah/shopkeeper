@@ -1,7 +1,7 @@
 # Shopkeeper — Game Design Document
 
-**Status:** Draft 4 — prices sourced; sections 6.1, 6.4a, 7, 8.3 and 12 revised by calibration
-**Date:** 2026-09-18
+**Status:** Draft 5 — prices sourced; 6.1, 6.4a, 7, 8.3, 12 revised by calibration; 6.4b and 14.4 added after the Easy-mode calibration failure
+**Date:** 2026-09-20
 **Name:** Shopkeeper — setting-neutral by design; the first setting is 1880s California
 
 ---
@@ -351,6 +351,24 @@ Reputation is never shown as a number. It surfaces in greeting warmth, customer 
 
 > Without this, gouging is simply the better strategy, and calibration proved it: a bot pricing at three times cost converted fewer customers but earned more on each, and since the same number walked in every day regardless, the arithmetic favoured greed. It beat the fair bot 43% to 10% on Easy. Once standing drives footfall, the gouger drops to **0%** — the worst outcome in the game. The two scores now agree instead of competing.
 
+### 6.4b The demand board
+
+**"What people ask for" is a first-class screen, not a statistic.** It lists,
+for the last week, every good the town asked after: how many were wanted, how
+many sold, how many walked on seeing the price, and how many were missed —
+separating "you had none" from "you had them and chalked no price".
+
+It is observation, never an oracle. It reports what standing behind a counter
+tells you and says nothing about the hidden fair band. But the *too dear*
+column is the evidence of that band, and it is the answer to the complaint that
+a player cannot tell when the town thinks they are charging too much: a few is
+the cost of doing business, a column of them means come down.
+
+Counts are in goods, not callers, so the columns are in the same units.
+
+Without it the game was unwinnable by a beginner and nobody noticed for weeks
+(14.4).
+
 **A short shelf is not an insult.** Customers who ask after something the shop has not got leave with essentially no loss of regard. This also came out of calibration: one person cannot make everything a town wants, so most visits end in "not stocked", and charging regard for each of them halved footfall over three weeks purely for the crime of being a small shop — an unrecoverable death spiral. What costs standing is **overcharging and breaking promises**, not running out of buckets.
 
 ### 8.4 The sign board binds
@@ -527,6 +545,49 @@ Drives the headless sim with scripted player strategies (naive, greedy, cautious
 - Distribution of month-1 net worth
 
 This runs on every change to the item pool or the difficulty knobs.
+
+### 14.4 The harness must include a beginner, or it measures nothing
+
+The most expensive calibration error in the project's history was not a number.
+For weeks the sweep reported **95% on Easy** and the setting was declared
+calibrated. Two real games on Easy were lost.
+
+Every scripted player read demand straight out of the event log — every
+arrival, every day, perfectly remembered. The game gave the player no way to
+obtain that. Four callers in five are wordless (6.4a), so most of the town's
+demand arrived as a line in a feed that scrolled away. The bots were not
+playing the game; they were playing the simulation.
+
+A bot restricted to the customers it personally spoke to won **0% of months on
+Easy**. An ablation over 80 seeds isolated it beyond argument:
+
+| Beginner, one habit changed | Easy |
+|---|---|
+| can only see who they served | **0%** |
+| everything else competent, still cannot see demand | 4% |
+| can see the week's demand | **66%** |
+| …and buys three days of supplies at a time | 83% |
+
+Nothing else came close. Chalking prices reliably was worth 2 points; working
+the evening, 3. The difficulty was never in the numbers. It was in the
+blindfold.
+
+Two rules follow, and they are general:
+
+1. **A scripted player may only use information the interface actually shows.**
+   A bot with privileged access measures the designer's understanding of the
+   game, not the player's experience of it.
+2. **The beginner is the calibration.** `novice` (reads the demand board,
+   ignores every other hint) and `learner` (also acts on the two warnings the
+   shop displays) are asserted in `harness/calibration.test.ts` alongside the
+   competent bots. `blindfolded` is kept as a tripwire: it must stay at 0%, and
+   if it ever passes, no other figure in the sweep is to be trusted.
+
+The fix was not to soften Easy. It was to build the thing the design had
+claimed since draft 1 — that listening is the rewarded skill — and had never
+actually given the player: the **"What people ask for"** board (6.4b), and a
+plain count on the town screen of who rings the bell while the shop is
+unattended.
 
 ---
 

@@ -16,6 +16,7 @@ import { OrdersDue } from '../components/Orders'
 import { Epilogue } from './Epilogue'
 import { DayStrip } from '../components/DayStrip'
 import { ShopWindow } from '../components/ShopWindow'
+import { Demand } from '../components/Demand'
 import { Calendar } from '../components/Calendar'
 import { formatDate } from '../../sim/calendar'
 import { isMuted, play, playTimePassing, setMuted } from '../sound'
@@ -222,6 +223,7 @@ export function GameScreen({
               <OrdersDue engine={engine} onChange={() => act(() => undefined)} />
               <Counter engine={engine} onChange={() => act(() => undefined)} />
               <SignBoard engine={engine} onChange={() => run(() => undefined)} />
+              <Demand engine={engine} compact />
             </div>
             <section className="panel feed">
               <div className="feed-head">
@@ -236,7 +238,7 @@ export function GameScreen({
               <ul>
                 {feed.map((f) => (
                   <li key={f.seq} className={`feed-${f.kind}`}>
-                    {f.lines ? (
+                    {f.lines && (
                       <div className="exchange">
                         {f.lines.map((l, i) => (
                           <p key={i} className={`line-${l.who}`}>
@@ -244,9 +246,8 @@ export function GameScreen({
                           </p>
                         ))}
                       </div>
-                    ) : (
-                      <p>{f.text}</p>
                     )}
+                    {f.text && <p className={f.lines ? 'feed-aside' : undefined}>{f.text}</p>}
                   </li>
                 ))}
               </ul>

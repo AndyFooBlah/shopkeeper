@@ -67,6 +67,11 @@ export function SignBoard({ engine, onChange }: { engine: Engine; onChange: () =
    */
   const resistance = engine.priceResistance()
 
+  /** Goods on the shelf that nobody can buy, because nothing is chalked up. */
+  const unpriced = Object.keys(st.inventory).filter(
+    (i) => availableQty(st, i) > 0 && st.signBoard[i] === undefined,
+  )
+
   const stocked = Object.keys(st.inventory).filter((i) => qtyOf(st, i) > 0)
   const posted = Object.keys(st.signBoard)
   const items = [...new Set([...stocked, ...posted])].sort((a, b) =>
@@ -89,6 +94,14 @@ export function SignBoard({ engine, onChange }: { engine: Engine; onChange: () =
         What you chalk here is what you charge. Type a price and press Enter.
         You may come down at the counter, never up.
       </p>
+      {unpriced.length > 0 && (
+        <p className="counter-reply unpriced-warning">
+          Nobody can buy what has no price on it.{' '}
+          {unpriced.length === 1
+            ? `Your ${engine.world.items[unpriced[0]!]?.name ?? unpriced[0]} has none.`
+            : `${unpriced.length} of these have none.`}
+        </p>
+      )}
       <table className="board">
         <thead>
           <tr>
@@ -111,7 +124,12 @@ export function SignBoard({ engine, onChange }: { engine: Engine; onChange: () =
                 ? judgePrice(price, fairBand(cost, engine.cfg))
                 : null
             return (
-              <tr key={id} className={have === 0 ? 'row-out' : undefined}>
+              <tr
+                key={id}
+                className={
+                  have === 0 ? 'row-out' : price === undefined ? 'row-unpriced' : undefined
+                }
+              >
                 <td>{def?.name ?? id}</td>
                 <td className="num">
                   {have || '—'}

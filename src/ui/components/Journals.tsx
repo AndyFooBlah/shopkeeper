@@ -6,10 +6,11 @@ import { DAYS_PER_MONTH, STARTING_CASH } from '../../sim/config'
 import { Rewind } from './Rewind'
 import { Charts } from './Charts'
 import { Diary } from './Diary'
+import { Demand } from './Demand'
 import { describeQty } from '../../sim/naming'
 import { formatDateShort, formatDue } from '../../sim/calendar'
 
-type Tab = 'ledger' | 'charts' | 'diary' | 'recipes' | 'orders' | 'rewind'
+type Tab = 'demand' | 'ledger' | 'charts' | 'diary' | 'recipes' | 'orders' | 'rewind'
 
 /**
  * The journals. All written by the shop, none by the player.
@@ -20,34 +21,37 @@ type Tab = 'ledger' | 'charts' | 'diary' | 'recipes' | 'orders' | 'rewind'
  * they fetched.
  */
 export function Journals({ engine, onChange }: { engine: Engine; onChange: () => void }) {
-  const [tab, setTab] = useState<Tab>('ledger')
+  const [tab, setTab] = useState<Tab>('demand')
   const st = engine.state
   const w = engine.world
 
   return (
     <div className="journals">
       <nav className="subnav">
-        {(['ledger', 'charts', 'diary', 'recipes', 'orders', 'rewind'] as Tab[]).map((t) => (
+        {(['demand', 'ledger', 'charts', 'diary', 'recipes', 'orders', 'rewind'] as Tab[]).map((t) => (
           <button
             key={t}
             className={`subnav-btn ${tab === t ? 'on' : ''}`}
             onClick={() => setTab(t)}
           >
-            {t === 'ledger'
-              ? 'Accounts'
-              : t === 'charts'
-                ? 'How it is going'
-                : t === 'diary'
-                  ? 'Diary'
-                  : t === 'recipes'
-                    ? 'Recipe journal'
-                    : t === 'orders'
-                      ? 'Order book'
-                      : 'Going back'}
+            {t === 'demand'
+              ? 'What people ask for'
+              : t === 'ledger'
+                ? 'Accounts'
+                : t === 'charts'
+                  ? 'How it is going'
+                  : t === 'diary'
+                    ? 'Diary'
+                    : t === 'recipes'
+                      ? 'Recipe journal'
+                      : t === 'orders'
+                        ? 'Order book'
+                        : 'Going back'}
           </button>
         ))}
       </nav>
 
+      {tab === 'demand' && <Demand engine={engine} />}
       {tab === 'ledger' && <Ledger engine={engine} />}
       {tab === 'charts' && <Charts engine={engine} />}
       {tab === 'diary' && <Diary engine={engine} onChange={onChange} />}

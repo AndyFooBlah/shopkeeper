@@ -1,6 +1,6 @@
 import type { LoggedEvent } from '../sim/events'
 import type { World } from '../sim/types'
-import { describeQty, passiveMiss, passiveSale, type ExchangeLine } from '../content/dialogue'
+import { bareNoun, describeQty, passiveMiss, passiveSale, type ExchangeLine } from '../content/dialogue'
 import { format } from '../sim/money'
 
 export interface FeedItem {
@@ -73,11 +73,15 @@ export function buildFeed(events: readonly LoggedEvent[], world: World, day: num
         const p = pending.get(ev.customer)
         const item = p ? world.items[p.wants] : undefined
         if (!item) break
+        if (ev.reason === 'sent_away' || ev.reason === 'changed_mind') break
         out.push({
           seq: le.seq,
-          kind: 'miss',
+          kind: ev.reason === 'not_priced' ? 'note' : 'miss',
           who: p?.name ?? 'A customer',
-          lines: passiveMiss(le.seq, item, 'not_stocked'),
+          lines: passiveMiss(le.seq, item, ev.reason),
+          ...(ev.reason === 'not_priced'
+            ? { text: `You had ${bareNoun(item)} to sell and no price chalked up.` }
+            : {}),
         })
         break
       }

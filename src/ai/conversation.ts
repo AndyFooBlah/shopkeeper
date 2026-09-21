@@ -168,7 +168,7 @@ export async function takeTurn(
     }
 
     case 'decline':
-      engine.turnAway('thought better of it')
+      engine.turnAway('changed_mind')
       return { lines, ended: true, source: 'model' }
 
     default:
@@ -198,7 +198,7 @@ function settle(
   const lines: Utterance[] = [{ who: 'shopkeeper', text: said }]
 
   if (have <= 0) {
-    engine.turnAway('nothing to sell')
+    engine.turnAway('sent_away')
     lines.push({ who: 'customer', text: 'None at all? Ah well. Another time.' })
     return { lines, ended: true, source }
   }

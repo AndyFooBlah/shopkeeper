@@ -101,13 +101,44 @@ export function passiveSale(
   return lines.map((l) => ({ ...l, text: l.text.replace('{name}', customerName) }))
 }
 
+const NO_PRICE = [
+  'There\u2019s no price on these. I\u2019ll come back when you\u2019ve settled on one.',
+  'What are you asking? Nothing chalked up. I\u2019ll leave it.',
+  'No price on the board? Then I don\u2019t know what I\u2019m paying.',
+]
+
+const ALL_PROMISED = [
+  'All spoken for? Ah well. Another time.',
+  'Put by for somebody else, are they? Fair enough.',
+  'Somebody got in ahead of me, then.',
+]
+
 export function passiveMiss(
   seed: number,
   item: ItemDef,
-  reason: 'not_stocked' | 'too_dear' | 'cannot_afford',
+  reason: 'not_stocked' | 'not_priced' | 'all_spoken_for' | 'too_dear' | 'cannot_afford',
   unitPrice?: Minor,
 ): ExchangeLine[] {
   const rng = new Rng(seed)
+
+  if (reason === 'not_priced') {
+    // The goods are RIGHT THERE. Saying "not today" here is a lie that makes
+    // the shop look broken to a player staring at a full shelf.
+    return [
+      { who: 'customer', text: `How much are the ${bareNoun(item)}?` },
+      { who: 'shopkeeper', text: '\u2026' },
+      { who: 'customer', text: rng.pick(NO_PRICE) },
+    ]
+  }
+
+  if (reason === 'all_spoken_for') {
+    return [
+      { who: 'customer', text: `Have you any ${bareNoun(item)}?` },
+      { who: 'shopkeeper', text: 'Only what\u2019s promised to somebody else, I\u2019m afraid.' },
+      { who: 'customer', text: rng.pick(ALL_PROMISED) },
+    ]
+  }
+
   if (reason === 'not_stocked') {
     return [
       { who: 'customer', text: `Have you any ${bareNoun(item)}?` },

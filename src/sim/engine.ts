@@ -381,9 +381,23 @@ export class Engine {
   /** Try to sell to a passive customer at the posted price. */
   private settle(a: Arrival): void {
     const posted = this.st.signBoard[a.wants]
+    const onShelf = qtyOf(this.st, a.wants)
     const available = availableQty(this.st, a.wants)
-    if (posted === undefined || available === 0) {
-      this.emit({ t: 'customer_left', customer: a.customer, reason: 'not stocked' })
+
+    if (available === 0) {
+      this.emit({
+        t: 'customer_left',
+        customer: a.customer,
+        // Having some and having some TO SELL are different things.
+        reason: onShelf > 0 ? 'all_spoken_for' : 'not_stocked',
+      })
+      return
+    }
+    if (posted === undefined) {
+      // The goods are there and unpriced, so nobody can buy them. This is the
+      // player's mistake and it should be reported as one, not shrugged off
+      // as an empty shelf.
+      this.emit({ t: 'customer_left', customer: a.customer, reason: 'not_priced' })
       return
     }
     const cost = displayCost(this.st, this.world, a.wants, 1) ?? posted
@@ -522,6 +536,40 @@ export class Engine {
     }
     for (const k of kit) this.emit({ t: 'equipment_bought', item: k.item, price: k.price })
     return { ok: true, value: { total, hours } }
+  }
+
+  /**
+   * Who rings the bell while you are out.
+   *
+   * Leaving the shop costs hours, which the town screen has always shown, and
+   * customers, which it never did. On EASY nearly forty people come through
+   * the door in a thirteen-hour day, so a two-hour errand is six callers who
+   * find it shut — and a beginner walking to town every single morning gives
+   * away a third of the month without ever seeing a number for it. A scripted
+   * beginner who bought three days of supplies at a time instead of one went
+   * from winning 66% of months to 83%.
+   *
+   * `lost` counts only the ones who would actually have bought something:
+   * in stock, priced, and affordable. The rest were leaving empty-handed
+   * anyway and it would be dishonest to bill the walk for them.
+   */
+  callersDuring(hours: number): { callers: number; lost: number } {
+    if (this.st.evening || !this.st.dayOpen) return { callers: 0, lost: 0 }
+    const until = this.st.hour + hours
+    let callers = 0
+    let lost = 0
+    for (let i = this.st.arrivalIndex; i < this.st.todaysArrivals.length; i++) {
+      const a = this.st.todaysArrivals[i]!
+      if (a.atHour < this.st.hour) continue
+      if (a.atHour > until) break
+      callers++
+      const posted = this.st.signBoard[a.wants]
+      if (posted === undefined) continue
+      if (availableQty(this.st, a.wants) < a.qty) continue
+      if (a.purse < posted * a.qty) continue
+      lost++
+    }
+    return { callers, lost }
   }
 
   /** Hours a round trip to this shop would cost. */
@@ -874,7 +922,7 @@ export class Engine {
   }
 
   /** Send the customer away — you have not got it and cannot make it. */
-  turnAway(reason = 'nothing to sell'): Result {
+  turnAway(reason: 'sent_away' | 'changed_mind' = 'sent_away'): Result {
     const c = this.active
     if (!c) return fail('There is nobody at the counter.')
     this.emit({ t: 'customer_left', customer: c.customer, reason })
@@ -949,6 +997,94 @@ export class Engine {
       if (event.t === 'sale_made') row(event.item).sold += 1
     }
     return out
+  }
+
+  /**
+   * What the town has been asking for.
+   *
+   * The design has always said that listening is the rewarded skill and that
+   * market research should be a real activity -- but the player had no way to
+   * listen. Most trade is wordless, so four callers in five came and went as
+   * a line in a feed that scrolled away. A scripted beginner who could not
+   * see the day's demand won a month 0% of the time on EASY; one who could,
+   * 56%. The difficulty was never in the numbers, it was in the blindfold.
+   *
+   * This is observation, not an oracle: it reports who came and what they
+   * asked after, which is what standing behind a counter tells you. It says
+   * nothing about the hidden price band -- but `walkedTooDear` is the
+   * evidence of one, which is how a shopkeeper is meant to learn they are
+   * charging too much.
+   *
+   * Everything is counted in goods rather than callers, so the columns are
+   * in the same units: one person asking after five aprons is five asked
+   * for and, if you had none, five missed. They do not sum to `asked` --
+   * people also change their minds and get sent away -- but they are the
+   * four outcomes worth acting on.
+   */
+  demandSeen(overDays = 7): {
+    item: ItemId
+    asked: number
+    sold: number
+    missedNoStock: number
+    missedNoPrice: number
+    walkedTooDear: number
+    days: number
+  }[] {
+    const from = Math.max(1, this.st.day - overDays + 1)
+    interface Row {
+      asked: number
+      sold: number
+      missedNoStock: number
+      missedNoPrice: number
+      walkedTooDear: number
+      days: Set<number>
+    }
+    const rows = new Map<ItemId, Row>()
+    const row = (item: ItemId): Row => {
+      let r = rows.get(item)
+      if (!r) {
+        r = { asked: 0, sold: 0, missedNoStock: 0, missedNoPrice: 0, walkedTooDear: 0, days: new Set() }
+        rows.set(item, r)
+      }
+      return r
+    }
+
+    const wanted = new Map<CustomerId, { item: ItemId; qty: number }>()
+    for (const { day, event } of this.log) {
+      if (day < from) continue
+      switch (event.t) {
+        case 'customer_arrived': {
+          wanted.set(event.customer, { item: event.wants, qty: event.qty })
+          const r = row(event.wants)
+          r.asked += event.qty
+          r.days.add(day)
+          break
+        }
+        case 'sale_made':
+          row(event.item).sold += event.qty
+          break
+        case 'sale_refused':
+          if (event.reason === 'too_dear') {
+            row(event.item).walkedTooDear += wanted.get(event.customer)?.qty ?? 1
+          }
+          break
+        case 'customer_left': {
+          const w = wanted.get(event.customer)
+          if (!w) break
+          if (event.reason === 'not_stocked' || event.reason === 'all_spoken_for') {
+            row(w.item).missedNoStock += w.qty
+          } else if (event.reason === 'not_priced') {
+            row(w.item).missedNoPrice += w.qty
+          }
+          break
+        }
+      }
+    }
+
+    return [...rows.entries()]
+      .map(([item, r]) => ({ item, ...r, days: r.days.size }))
+      .filter((r) => r.asked > 0)
+      .sort((a, b) => b.asked - a.asked)
   }
 
   /**

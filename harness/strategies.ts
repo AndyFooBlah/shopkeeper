@@ -43,9 +43,80 @@ export interface Strategy {
   listenDays: number
   /** How many product lines it will run at once. */
   lines: number
+  /**
+   * Where its sense of what the town wants comes from.
+   *
+   * `log` is perfect knowledge: every arrival, every day, tallied. `board` is
+   * the "What people ask for" panel — every arrival, but only the last week,
+   * which is what the game now actually shows a player. `served` is the
+   * blindfold: you remember the people you personally spoke to, and since
+   * most trade is wordless that is roughly one caller in five.
+   */
+  reads?: 'log' | 'board' | 'served'
+  /** Chance of chalking up a price for something in stock, each day. */
+  pricesReliably?: number
+  /** Does it sit up and work after dark? */
+  worksEvenings?: boolean
+  /** Days of supplies bought per trip. Fewer means more walking. */
+  stockDays?: number
+  /** Does it rank trades by margin per hour, or just by who asked most? */
+  ranksByMargin?: boolean
 }
 
+/** The defaults are a competent player's habits. A beginner overrides them. */
+const COMPETENT = {
+  reads: 'log' as const,
+  pricesReliably: 1,
+  worksEvenings: true,
+  stockDays: 3,
+  ranksByMargin: true,
+}
+
+/** The window the "What people ask for" panel defaults to. */
+const BOARD_DAYS = 7
+
 export const STRATEGIES: Strategy[] = [
+  /**
+   * How a child actually plays, near enough, ignoring every hint the shop
+   * gives them.
+   *
+   * Reads the demand board but nothing else: forgets to chalk up a price
+   * about a third of the time, goes to bed rather than working on, walks to
+   * town every single morning for one day of supplies, runs one line, and
+   * picks it by who asked most rather than by what pays. If EASY is not
+   * winnable like this then it is not easy, whatever the competent bots
+   * manage.
+   */
+  {
+    name: 'novice', markup: 1.45, invests: true, listenDays: 4, lines: 1,
+    reads: 'board', pricesReliably: 0.65, worksEvenings: false,
+    stockDays: 1, ranksByMargin: false,
+  },
+  /**
+   * The same beginner, taking the two hints the shop now puts in front of
+   * them: the sign board's warning about goods with no price chalked up, and
+   * the town screen's count of who called while they were out. Still does not
+   * work evenings and still cannot read a margin.
+   *
+   * The gap between this and `novice` is what the warnings are worth.
+   */
+  {
+    name: 'learner', markup: 1.45, invests: true, listenDays: 4, lines: 1,
+    reads: 'board', pricesReliably: 0.92, worksEvenings: false,
+    stockDays: 3, ranksByMargin: false,
+  },
+  /**
+   * A beginner before any of it existed: no demand board, no warnings.
+   *
+   * Kept in the sweep as a tripwire. It won 0% of months on EASY, which is
+   * why the board exists; if it ever starts passing, the numbers have gone
+   * soft somewhere and the rest of the curve is not to be trusted.
+   */
+  {
+    name: 'blindfolded', markup: 1.45, invests: true, listenDays: 4, lines: 1,
+    reads: 'served', pricesReliably: 0.65, worksEvenings: false,
+    stockDays: 1, ranksByMargin: false,
+  },
   { name: 'sensible', markup: 1.45, invests: true, listenDays: 3, lines: 2 },
   { name: 'diligent', markup: 1.45, invests: true, listenDays: 2, lines: 4 },
   { name: 'eager', markup: 1.45, invests: true, listenDays: 0, lines: 2 },
@@ -58,9 +129,17 @@ export const STRATEGIES: Strategy[] = [
 export function runGame(
   seed: number,
   difficulty: Difficulty,
-  strategy: Strategy,
+  rawStrategy: Strategy,
   days = GAME_LENGTH_DAYS,
 ): RunResult {
+  const strategy = { ...COMPETENT, ...rawStrategy }
+  // A cheap deterministic wobble, for habits a beginner keeps imperfectly.
+  let rollCount = 0
+  const roll = () => {
+    rollCount += 1
+    const x = Math.sin(seed * 7919 + rollCount * 104729) * 10000
+    return x - Math.floor(x)
+  }
   const gen = generateGame(seed, difficulty, 'Jane')
   const cfg = DIFFICULTIES[difficulty]
   const engine = Engine.newGame({
@@ -155,7 +234,7 @@ export function runGame(
      * shirt, the only honest way to have stock in the morning is to have made
      * it the night before. A player who never works late simply runs out.
      */
-    if (strategy.lines > 0 && engine.state.evening) {
+    if (strategy.lines > 0 && strategy.worksEvenings && engine.state.evening) {
       let guard = 40
       while (guard-- > 0 && makeOneBatch()) {
         /* until the candle goes */
@@ -176,17 +255,29 @@ export function runGame(
    * they reach for, and most trade never becomes a conversation.
    */
   function observeDemand(): void {
+    if (strategy.reads === 'board') {
+      // Reads the panel, exactly as the player can: the last week's arrivals.
+      requests.clear()
+      for (const r of engine.demandSeen(BOARD_DAYS)) requests.set(r.item, r.asked)
+      scanned = engine.events.length
+      return
+    }
     for (; scanned < engine.events.length; scanned++) {
       const ev = engine.events[scanned]!.event
-      if (ev.t === 'customer_arrived') {
-        requests.set(ev.wants, (requests.get(ev.wants) ?? 0) + ev.qty)
+      if (ev.t !== 'customer_arrived') continue
+      // Remembers the people they spoke to, not the whole day.
+      if (strategy.reads === 'served') {
+        const who = engine.state.todaysArrivals.find((a) => a.customer === ev.customer)
+        if (!who?.wantsCounter) continue
       }
+      requests.set(ev.wants, (requests.get(ev.wants) ?? 0) + ev.qty)
     }
   }
 
   /** Observed demand per trading day for one good. */
   function perDay(item: ItemId): number {
-    return (requests.get(item) ?? 0) / Math.max(1, today)
+    const over = strategy.reads === 'board' ? Math.min(today, BOARD_DAYS) : today
+    return (requests.get(item) ?? 0) / Math.max(1, over)
   }
 
   /** What a recipe earns per hour of work, which is the scarce resource. */
@@ -204,7 +295,13 @@ export function runGame(
           engine.state.knownRecipes.includes(r.id) &&
           r.equipment.every((e) => engine.state.equipment.some((q) => q.item === e)),
       )
-      .sort((a, b) => marginPerHour(b) - marginPerHour(a))
+      // A beginner works on whatever people keep asking for; knowing to rank
+      // by what pays per hour is most of the skill in the game.
+      .sort((a, b) =>
+        strategy.ranksByMargin
+          ? marginPerHour(b) - marginPerHour(a)
+          : (requests.get(b.output.item) ?? 0) - (requests.get(a.output.item) ?? 0),
+      )
       .slice(0, strategy.lines)
   }
 
@@ -227,7 +324,10 @@ export function runGame(
         )
         const unit = displayCost(engine.state, world, r.output.item, 1) ?? 0
         const dailyMargin = Math.min(perDay(r.output.item), r.output.qty * 4) * unit * (strategy.markup - 1)
-        return { r, missing, cost, payback: cost / Math.max(dailyMargin, 0.01) }
+        const payback = cost / Math.max(dailyMargin, 0.01)
+        // A beginner buys the kit for whatever is asked for most, and does
+        // not work out how long it takes to pay for itself.
+        return { r, missing, cost, payback: strategy.ranksByMargin ? payback : -(perDay(r.output.item)) }
       })
       .filter((o) => o.cost > 0 && o.cost < engine.state.cash * 0.5 && o.payback < 15)
       .sort((a, b) => a.payback - b.payback)
@@ -254,7 +354,7 @@ export function runGame(
     for (const r of readyRecipes()) {
       // Three days of demand, capped by what the day's hours could make.
       const batches = Math.min(
-        Math.ceil((perDay(r.output.item) * 3) / r.output.qty),
+        Math.ceil((perDay(r.output.item) * strategy.stockDays) / r.output.qty),
         Math.floor(cfg.time.workingHours / (r.hours * cfg.time.productionSpeedMul)) * 3,
       )
       for (const input of r.inputs) {
@@ -263,7 +363,7 @@ export function runGame(
     }
     for (const id of sellableStaples) {
       // Resale costs no hours at all, so carry a proper depth of it.
-      add(id, Math.ceil(Math.max(perDay(id) * 5, 10)) - engine.stockOf(id))
+      add(id, Math.ceil(Math.max(perDay(id) * strategy.stockDays * 1.7, 6)) - engine.stockOf(id))
     }
 
     for (const [supplier, lines] of bySupplier) {
@@ -302,6 +402,9 @@ export function runGame(
   function postPrices(): void {
     for (const item of Object.keys(engine.state.inventory)) {
       if (engine.state.signBoard[item] !== undefined) continue
+      // Forgetting to chalk up a price is the commonest beginner's mistake,
+      // and until now the game told them the shelf was empty instead.
+      if (roll() > strategy.pricesReliably) continue
       const cost = displayCost(engine.state, world, item, 1)
       if (cost === null || cost === 0) continue
       engine.postPrice(item, Math.max(1, Math.round(cost * strategy.markup)))

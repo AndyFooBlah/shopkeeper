@@ -133,7 +133,7 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
        * overcharging and breaking promises, not a short shelf.
        */
       const mem = state.customers[ev.customer]
-      if (mem && ev.reason !== 'satisfied') mem.regard = clamp(mem.regard - 0.01, -1, 1)
+      if (mem) mem.regard = clamp(mem.regard - 0.01, -1, 1)
       break
     }
 

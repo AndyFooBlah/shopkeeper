@@ -27,6 +27,38 @@ describe('calibration', () => {
     expect(passRate('sensible', 'easy')).toBeGreaterThanOrEqual(0.7)
   })
 
+  it('easy is winnable by a beginner, which is the only test that matters', () => {
+    /**
+     * The competent bots passing EASY never meant a child would.
+     *
+     * Every one of them read the whole event log, which is perfect knowledge
+     * of what the town wants, and the game gave the player no way to get it:
+     * four callers in five are wordless and scroll past in the feed. A
+     * beginner without it won 0% of months on EASY while the sweep printed
+     * 95% and called the setting calibrated.
+     *
+     * So the beginner is now part of the curve. `novice` takes the demand
+     * board and ignores every other hint the shop gives; `learner` also acts
+     * on the two warnings it shows (unpriced goods, callers missed while out
+     * at the shops).
+     */
+    expect(passRate('novice', 'easy')).toBeGreaterThanOrEqual(0.55)
+    expect(passRate('learner', 'easy')).toBeGreaterThanOrEqual(0.75)
+  })
+
+  it('a beginner who cannot see demand cannot win, and that is the point', () => {
+    // The tripwire for the above. If this ever starts passing, either the
+    // numbers have gone soft or the bot has found an accident, and no other
+    // figure in this file can be trusted until it is explained.
+    expect(passRate('blindfolded', 'easy')).toBeLessThanOrEqual(0.05)
+  })
+
+  it('the shop tells the beginner enough to improve', () => {
+    // Acting on the warnings has to be worth something measurable, or they
+    // are decoration.
+    expect(passRate('learner', 'easy')).toBeGreaterThan(passRate('novice', 'easy'))
+  })
+
   it('medium takes thought but is not hopeless', () => {
     const rate = passRate('diligent', 'medium')
     expect(rate).toBeGreaterThan(0.15)
