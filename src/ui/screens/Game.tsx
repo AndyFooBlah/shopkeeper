@@ -14,6 +14,8 @@ import { Town } from '../components/Town'
 import { Journals } from '../components/Journals'
 import { OrdersDue } from '../components/Orders'
 import { Epilogue } from './Epilogue'
+import { DayStrip } from '../components/DayStrip'
+import { ShopWindow } from '../components/ShopWindow'
 import { Calendar } from '../components/Calendar'
 import { formatDate } from '../../sim/calendar'
 import { isMuted, play, playTimePassing, setMuted } from '../sound'
@@ -148,6 +150,22 @@ export function GameScreen({
         </div>
       )}
 
+      <DayStrip
+        engine={engine}
+        onOpen={() => {
+          play('door')
+          run(() => engine.startDay())
+        }}
+        onClose={() => {
+          play('sign')
+          run(() => engine.closeShop())
+        }}
+        onBed={() => {
+          play('door')
+          run(() => engine.endDay())
+        }}
+      />
+
       <nav className="mainnav">
         {(
           [
@@ -176,80 +194,12 @@ export function GameScreen({
             {left.atCounter} is waiting
           </button>
         )}
-        {!st.dayOpen && !st.evening && !lost && (
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              play('door')
-              run(() => engine.startDay())
-            }}
-          >
-            {st.day === 0 ? 'Open the shop' : 'Open up for day ' + (st.day + 1)}
-          </button>
-        )}
-        {st.dayOpen && (
-          <button
-            className={`btn ${left.anything ? '' : 'btn-primary'}`}
-            onClick={() => {
-              play('sign')
-              run(() => engine.closeShop())
-            }}
-          >
-            Hang the closed sign
-          </button>
-        )}
-        {!st.dayOpen && st.evening && (
-          <button className="btn" onClick={() => run(() => engine.endDay())}>
-            Go up to bed
-          </button>
-        )}
       </nav>
 
       <main className="workspace">
         {view === 'shop' && (
           <div className="shopfloor">
             <div className="shopfloor-left">
-              {!st.dayOpen && st.day > 0 && !lost && (
-                <section className="panel evening">
-                  <h2>{st.evening ? 'By candlelight' : 'The shop is shut'}</h2>
-                  {st.evening ? (
-                    <p>
-                      {engine.hoursLeft.toFixed(1)} hours of candle left. Nobody will
-                      come now, and the other shops are shut — but you can make things
-                      up for tomorrow.
-                    </p>
-                  ) : (
-                    <p>
-                      You could sit up and work on. It goes slower by candlelight and
-                      the oil costs a few cents, but goods made tonight are on the
-                      shelf when the bell goes in the morning.
-                    </p>
-                  )}
-                  <div className="counter-actions">
-                    {!st.evening && (
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => {
-                          const res = run(() => engine.workLate())
-                          play(res.ok ? 'chalk' : 'thud')
-                          if (res.ok) setView('back')
-                        }}
-                      >
-                        Light a candle and work on
-                      </button>
-                    )}
-                    <button
-                      className="btn"
-                      onClick={() => {
-                        play('door')
-                        run(() => engine.endDay())
-                      }}
-                    >
-                      Go up to bed
-                    </button>
-                  </div>
-                </section>
-              )}
               {st.dayOpen && !left.anything && (
                 <section className="panel day-done">
                   <h2>The day is done</h2>
@@ -274,7 +224,10 @@ export function GameScreen({
               <SignBoard engine={engine} onChange={() => run(() => undefined)} />
             </div>
             <section className="panel feed">
-              <h2>Today</h2>
+              <div className="feed-head">
+                <h2>Today</h2>
+                <ShopWindow engine={engine} />
+              </div>
               {feed.length === 0 && (
                 <p className="empty">
                   {st.dayOpen ? 'Quiet so far.' : 'The shop has not opened today.'}

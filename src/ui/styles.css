@@ -461,6 +461,55 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
   resize: vertical;
 }
 
+/* --- the day strip and the window --------------------------------------- */
+.daystrip { padding: 8px 16px 6px; background: var(--paper-2); border-bottom: 2px solid var(--rule); }
+.daystrip-bar {
+  position: relative; display: flex; height: 20px;
+  border: 1px solid var(--rule); overflow: hidden;
+}
+.daystrip-day, .daystrip-night {
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--type); font-size: 0.56rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-faint); overflow: hidden;
+}
+.daystrip-day { background: linear-gradient(to right, #b9d2e4, #e4d2a8); }
+.daystrip-night { background: linear-gradient(to right, #6a5570, #2a2440); color: #cbbfa6; }
+.daystrip-day span, .daystrip-night span { mix-blend-mode: multiply; }
+.daystrip-night span { mix-blend-mode: normal; opacity: 0.8; }
+.daystrip-used {
+  position: absolute; inset: 0 auto 0 0;
+  background: rgba(30, 22, 14, 0.42); pointer-events: none;
+}
+.daystrip-now {
+  position: absolute; top: -2px; bottom: -2px; width: 3px;
+  background: var(--gold); transform: translateX(-1px); pointer-events: none;
+}
+.daystrip-foot {
+  display: flex; align-items: center; gap: 10px; margin-top: 5px; flex-wrap: wrap;
+}
+.daystrip-label { flex: 1; font-family: var(--type); font-size: 0.72rem; color: var(--ink-soft); }
+.daystrip-evening .daystrip-label { color: var(--gold); }
+
+.shop-window { width: 130px; height: auto; flex: none; }
+.feed-head { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; }
+.feed-head h2 { flex: 1; }
+.sun { fill: #ffe9a8; }
+.cloud { fill: rgba(255, 255, 255, 0.5); }
+.star { fill: #f3ecd6; }
+.moon { fill: #efe6c8; }
+.rooftops { fill: #3a2f24; }
+.win-frame { fill: none; stroke: #4a3722; stroke-width: 5; }
+.win-bar { stroke: #4a3722; stroke-width: 3.5; }
+.win-sill { fill: #5a442b; }
+.candle-wax { fill: #f2e6c8; }
+.candle-dish { fill: #8a7a52; }
+.candle-flame { fill: #ffb03a; }
+.candle-core { fill: #fff2c0; }
+.closed-sign rect { fill: var(--paper-2); stroke: #4a3722; stroke-width: 2; }
+.closed-sign text {
+  font-family: var(--type); font-size: 9px; fill: var(--red); letter-spacing: 0.1em;
+}
+
 /* --- the wall calendar --- */
 .calendar { max-width: 340px; }
 .calendar-head { display: flex; align-items: center; gap: 8px; }
@@ -512,6 +561,7 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 /* --- narrow ------------------------------------------------------------- */
 @media (max-width: 860px) {
   .shopfloor, .backroom, .shop-visit { grid-template-columns: 1fr; }
+  .shop-window { width: 96px; }
   .basket-panel { position: static; }
   .backroom .panel:first-child { grid-row: auto; }
   .topbar { flex-wrap: wrap; }

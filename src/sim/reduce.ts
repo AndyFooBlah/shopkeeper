@@ -291,17 +291,22 @@ export function applyEvent(state: GameState, world: World, ev: GameEvent): void 
 
     case 'shop_closed':
       state.dayOpen = false
+      // The evening follows on by itself. Asking every single night whether
+      // to light a candle is a chore, not a decision.
+      state.evening = true
       if (ev.atHour > state.hour) state.hour = ev.atHour
       break
 
     case 'worked_late':
-      state.evening = true
+      // Paid for when the lamp is actually lit, not for going to bed early.
+      state.lampLit = true
       spend(state, 'living', 'Lamp oil, to work on after dark', ev.oil)
       break
 
     case 'day_ended':
       state.dayOpen = false
       state.evening = false
+      state.lampLit = false
       break
 
     case 'month1_verdict':
@@ -377,6 +382,7 @@ export function emptyState(seed: number, difficulty: keyof typeof DIFFICULTIES):
     hour: 0,
     dayOpen: false,
     evening: false,
+    lampLit: false,
     cash: 0,
     inventory: {},
     equipment: [],

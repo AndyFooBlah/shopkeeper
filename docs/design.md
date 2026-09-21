@@ -104,9 +104,27 @@ Rationale for rejecting a real-time clock: it would turn the game into a typing 
 
 ### 5.1 Working on after dark
 
-The shop shuts, the customers go home, and the player may sit up making things
-for tomorrow: a few hours by candlelight, slower than daylight work, at the
-cost of a few cents of lamp oil.
+The shop shuts, the customers go home, and the player sits up making things for
+tomorrow: a few hours by candlelight, slower than daylight work, at the cost of
+a few cents of lamp oil.
+
+**The evening follows on by itself.** It was an explicit choice at first —
+"light a candle and work on?" — and that is a chore rather than a decision when
+it is asked every single night. The oil is charged the first time work is
+actually done after dark, so going up to bed early costs nothing.
+
+> Considered and rejected: burning the player's own **candles** from stock.
+> It is a lovely thought — make candles, burn candles — but the trades are
+> subsampled per game, so a shop that never learned chandlery would have no
+> candles and therefore no evening. A core mechanic cannot depend on an
+> optional branch. The lamp oil stays a few cents of cash.
+
+The day is shown rather than described: a **strip** across the top with the
+daylight and candlelight stretches drawn to scale, the hours used shaded in and
+a marker where you are — and it carries the single button that moves the day
+on, so there is never a question of what to do next. Beside the feed, a
+**window** shows the sun crossing the panes, dusk coming down, and after dark
+the candle lit on the sill.
 
 > This exists because of a hole playtesting found. **A customer standing at the
 > counter used to wait while the player went out back and made what they had

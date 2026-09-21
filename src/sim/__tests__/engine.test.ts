@@ -546,19 +546,30 @@ describe('working on by candlelight', () => {
   it('closing the shop is not the same as ending the day', () => {
     const { engine } = shutUpShop()
     expect(engine.state.dayOpen).toBe(false)
-    expect(engine.state.evening).toBe(false)
+    // The evening follows on by itself; asking every night is a chore.
+    expect(engine.state.evening).toBe(true)
     // Nothing is settled until they go up.
     expect(engine.state.ledger.some((l) => l.kind === 'spoilage')).toBe(false)
   })
 
-  it('costs lamp oil and gives you a few more hours', () => {
-    const { engine } = shutUpShop()
+  it('gives you a few more hours, and charges oil only if you use them', () => {
+    const { engine, recipe } = shutUpShop()
     const before = engine.state.cash
-    const res = engine.workLate()
-    expect(res.ok).toBe(true)
-    expect(engine.state.evening).toBe(true)
-    expect(engine.state.cash).toBeLessThan(before)
     expect(engine.hoursLeft).toBeCloseTo(engine.cfg.time.eveningHours, 5)
+    // Going up to bed early costs nothing.
+    expect(engine.state.cash).toBe(before)
+    expect(engine.state.lampLit).toBe(false)
+
+    expect(engine.produce(recipe.id).ok).toBe(true)
+    expect(engine.state.lampLit).toBe(true)
+    expect(engine.state.cash).toBeLessThan(before)
+
+    // And only once a night.
+    const afterFirst = engine.state.cash
+    engine.produce(recipe.id)
+    const oilLines = engine.state.ledger.filter((l) => l.description.includes('Lamp oil'))
+    expect(oilLines).toHaveLength(1)
+    expect(engine.state.cash).toBe(afterFirst)
   })
 
   it('goes slower than working in daylight', () => {
@@ -566,7 +577,6 @@ describe('working on by candlelight', () => {
     const dayHours = day.recipe.hours * day.engine.cfg.time.productionSpeedMul
 
     const { engine, recipe } = shutUpShop(73)
-    engine.workLate()
     const before = engine.hoursLeft
     expect(engine.produce(recipe.id).ok).toBe(true)
     const spent = before - engine.hoursLeft
@@ -575,7 +585,6 @@ describe('working on by candlelight', () => {
 
   it('brings no customers and the other shops are shut', () => {
     const { engine, gen } = shutUpShop()
-    engine.workLate()
     expect(engine.nextCustomer()).toBeNull()
     expect(engine.whatIsLeftToday().canTravel).toBe(false)
     const supplier = Object.keys(gen.world.suppliers)[0]!
@@ -584,7 +593,6 @@ describe('working on by candlelight', () => {
 
   it('runs out when the candle does', () => {
     const { engine, recipe } = shutUpShop(74)
-    engine.workLate()
     let made = 0
     while (engine.produce(recipe.id).ok) made++
     expect(made).toBeGreaterThan(0)
@@ -593,26 +601,25 @@ describe('working on by candlelight', () => {
     if (!res.ok) expect(res.reason).toMatch(/candle/i)
   })
 
-  it('cannot be sat down to twice, or while the shop is open', () => {
+  it('does not begin while the shop is still open', () => {
     const { engine } = newGame(75)
     engine.startDay()
-    expect(engine.workLate().ok).toBe(false)
+    expect(engine.state.evening).toBe(false)
     engine.closeShop()
-    expect(engine.workLate().ok).toBe(true)
-    expect(engine.workLate().ok).toBe(false)
+    expect(engine.state.evening).toBe(true)
   })
 
   it('going up to bed settles the day as it always did', () => {
     const { engine } = shutUpShop()
-    engine.workLate()
     expect(engine.endDay().ok).toBe(true)
     expect(engine.state.evening).toBe(false)
+    expect(engine.state.lampLit).toBe(false)
     expect(engine.events.some((e) => e.event.t === 'day_ended')).toBe(true)
   })
 
   it('survives a save taken mid-evening', () => {
-    const { engine, gen } = shutUpShop(76)
-    engine.workLate()
+    const { engine, gen, recipe } = shutUpShop(76)
+    engine.produce(recipe.id)
     const restored = Engine.restore(engine.save(), gen.world)
     // The scene's stock and tools were pushed straight into state rather than
     // bought, so replay cannot know about them; what matters here is that the

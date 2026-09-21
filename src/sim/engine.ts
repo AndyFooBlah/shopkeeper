@@ -286,20 +286,18 @@ export class Engine {
   }
 
   /**
-   * Sit up and work on. Costs a few cents of lamp oil and goes slower.
+   * Light the lamp, the first time work is done after dark.
    *
-   * This is what replaces making a shirt while a customer stands at the
-   * counter: the honest way to have goods on the shelf in the morning is to
-   * have made them the night before.
+   * The evening itself follows on from closing the shop without being asked
+   * for -- a nightly "shall I light a candle?" is a chore rather than a
+   * decision -- but the oil is only paid for if the player actually sits down
+   * to work. Going up to bed early costs nothing.
    */
-  workLate(): Result<{ hours: number }> {
-    if (this.st.dayOpen) return fail('The shop is still open.')
-    if (this.st.evening) return fail('You are already at it.')
-    if (this.st.status === 'lost') return fail('There is no shop to work in.')
-    if (this.cfg.time.eveningHours <= 0) return fail('There is no time for that.')
-    if (this.st.cash < LAMP_OIL_COST) return fail('There is not the money for lamp oil.')
+  private lightTheLamp(): boolean {
+    if (this.st.lampLit) return true
+    if (this.st.cash < LAMP_OIL_COST) return false
     this.emit({ t: 'worked_late', day: this.st.day, oil: LAMP_OIL_COST })
-    return { ok: true, value: { hours: this.cfg.time.eveningHours } }
+    return true
   }
 
   /** Go up to bed. Handles spoilage, missed orders and the month-1 verdict. */
@@ -597,6 +595,10 @@ export class Engine {
       if (!hasAvailable(this.st, input.item, input.qty * batches)) {
         return fail(`Not enough ${this.world.items[input.item]?.name ?? input.item}.`)
       }
+    }
+
+    if (this.st.evening && !this.lightTheLamp()) {
+      return fail('There is not the money for lamp oil.')
     }
 
     const hours = this.recipeHours(recipe) * batches

@@ -155,7 +155,7 @@ export function runGame(
      * shirt, the only honest way to have stock in the morning is to have made
      * it the night before. A player who never works late simply runs out.
      */
-    if (strategy.lines > 0 && engine.workLate().ok) {
+    if (strategy.lines > 0 && engine.state.evening) {
       let guard = 40
       while (guard-- > 0 && makeOneBatch()) {
         /* until the candle goes */

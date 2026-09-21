@@ -192,6 +192,8 @@ export interface GameState {
   dayOpen: boolean
   /** Sitting up after closing, working by candlelight. */
   evening: boolean
+  /** The lamp has been lit tonight, and the oil paid for. */
+  lampLit: boolean
 
   // money and goods
   cash: Minor
