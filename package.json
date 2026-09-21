@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "calibrate": "tsx harness/calibrate.ts",
     "serve": "tsx server/index.ts",
-    "deploy:cloudrun": "gcloud run deploy shopkeeper --source . --project shopkeeper-game --region us-west1 --allow-unauthenticated --set-secrets GEMINI_API_KEY=gemini-key:latest"
+    "verify:deploy": "scripts/verify-deploy.sh",
+    "deploy:cloudrun": "gcloud run deploy shopkeeper --source . --project shopkeeper-game --region us-west1 --allow-unauthenticated --set-env-vars PLAYTEST_USER=player --set-secrets GEMINI_API_KEY=gemini-key:latest,PLAYTEST_PASSWORD=playtest-password:latest && npm run verify:deploy"
   },
   "dependencies": {
     "react": "^19.2.0",
