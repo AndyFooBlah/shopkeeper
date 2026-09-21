@@ -961,6 +961,41 @@ describe('what the town has been asking for', () => {
     expect(priced.reduce((n, r) => n + r.sold, 0)).toBeGreaterThan(0)
   })
 
+  it('counts who rings the bell while the shop is unattended', () => {
+    /**
+     * The other half of the walk to town. Hours were always shown; the
+     * customers never were, and on EASY a two-hour errand is six callers who
+     * find the door shut. A beginner who bought three days of supplies
+     * instead of one went from 66% of months to 83%.
+     */
+    const { engine } = newGame(105, 'easy')
+    engine.startDay()
+    const st = mutable(engine)
+
+    const long = engine.callersDuring(4)
+    const short = engine.callersDuring(1)
+    expect(long.callers).toBeGreaterThan(short.callers)
+    expect(long.lost).toBeLessThanOrEqual(long.callers)
+
+    // Nothing on the shelf, nothing lost worth counting: they were leaving
+    // empty-handed anyway and it would be a lie to bill the walk for them.
+    expect(short.lost).toBe(0)
+
+    // Stock and price what they want and the walk starts costing real trade.
+    for (const a of st.todaysArrivals) {
+      addLot(st, a.wants, { qty: 200, unitCost: 2, acquiredDay: 1 })
+      engine.postPrice(a.wants, 4)
+    }
+    expect(engine.callersDuring(4).lost).toBeGreaterThan(0)
+  })
+
+  it('charges the walk for nobody once the shop is shut', () => {
+    const { engine } = newGame(106, 'easy')
+    engine.startDay()
+    engine.closeShop()
+    expect(engine.callersDuring(4)).toEqual({ callers: 0, lost: 0 })
+  })
+
   it('only looks back as far as it is asked to', () => {
     const { engine } = newGame(104)
     for (let d = 0; d < 4; d++) {
