@@ -142,10 +142,11 @@ describe('inputs that must be made first', () => {
   })
 })
 
-describe('planning an evening', () => {
-  it('charges the candlelight penalty when asked to', () => {
-    const day = planToMake(shop(), world, cfg, 'r_pie', 2)!
-    const night = planToMake(shop(), world, cfg, 'r_pie', 2, 1.25)!
-    expect(night.hours).toBeCloseTo(day.hours * 1.25, 5)
+describe('the hours are the hours', () => {
+  it('does not change after dark', () => {
+    // Candlelight used to be slower. It was one more rule to hold, and it
+    // made the figure the back room quoted disagree with the figure charged.
+    const plan = planToMake(shop(), world, cfg, 'r_pie', 2)!
+    expect(plan.hours).toBe(2 * 1)
   })
 })

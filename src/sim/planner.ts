@@ -58,17 +58,12 @@ function recipeFor(world: World, item: ItemId): RecipeId | null {
   return found ? found.id : null
 }
 
-/**
- * @param hourMul  multiplier on recipe hours — pass the candlelight penalty
- *                 when planning an evening's work.
- */
 export function planToMake(
   state: GameState,
   world: World,
   cfg: DifficultyConfig,
   recipeId: RecipeId,
   wanted: number,
-  hourMul = 1,
   /** Stock already claimed by an enclosing plan, so a recursion cannot double-spend it. */
   claimed: Record<ItemId, number> = {},
   seen: Set<RecipeId> = new Set(),
@@ -110,7 +105,7 @@ export function planToMake(
     if (!buyable && short > 0) {
       const sub = recipeFor(world, input.item)
       if (sub) {
-        const subPlan = planToMake(state, world, cfg, sub, short, hourMul, claimed, next)
+        const subPlan = planToMake(state, world, cfg, sub, short, claimed, next)
         if (subPlan) alsoMake.push(subPlan)
       }
     }
@@ -131,7 +126,7 @@ export function planToMake(
     wanted,
     batches,
     yield: recipe.output.qty * batches,
-    hours: recipe.hours * batches * cfg.time.productionSpeedMul * hourMul,
+    hours: recipe.hours * batches * cfg.time.productionSpeedMul,
     requirements,
     bySupplier: [...bySupplierMap.entries()].map(([supplier, v]) => ({ supplier, ...v })),
     totalCost: requirements.reduce((n, r) => n + r.cost, 0),

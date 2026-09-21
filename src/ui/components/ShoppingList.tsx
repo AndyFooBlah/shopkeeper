@@ -3,7 +3,6 @@ import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
 import { describeQty } from '../../sim/naming'
 import { planToMake, planTotals, type MakePlan } from '../../sim/planner'
-import { CANDLELIGHT_SPEED_MUL } from '../../sim/config'
 import type { ItemId, SupplierId } from '../../sim/types'
 
 /**
@@ -33,16 +32,9 @@ export function ShoppingList({
   const qty = Math.max(0, Math.min(999, Number(wanted) || 0))
   const plan = useMemo(() => {
     if (!recipeId || qty <= 0) return null
-    return planToMake(
-      st,
-      engine.world,
-      engine.cfg,
-      recipeId,
-      qty,
-      st.evening ? CANDLELIGHT_SPEED_MUL : 1,
-    )
+    return planToMake(st, engine.world, engine.cfg, recipeId, qty)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, recipeId, qty, st.evening, JSON.stringify(st.inventory), JSON.stringify(st.reserved)])
+  }, [engine, recipeId, qty, JSON.stringify(st.inventory), JSON.stringify(st.reserved)])
 
   if (known.length === 0) {
     return (
@@ -92,7 +84,7 @@ export function ShoppingList({
             {describeQty(engine.world.items[engine.world.recipes[plan.recipe]!.output.item]!, plan.yield)}
             {plan.yield > plan.wanted && <em> ({plan.yield - plan.wanted} over)</em>} ·{' '}
             <strong className={enoughTime ? '' : 'spent'}>{totals.hours.toFixed(1)} hours</strong>{' '}
-            of the {engine.hoursLeft.toFixed(1)} you have{st.evening ? ' of candle' : ''}
+            of the {engine.hoursLeft.toFixed(1)} you have{st.evening ? ' left tonight' : ''}
           </p>
 
           <RequirementTable plan={plan} />

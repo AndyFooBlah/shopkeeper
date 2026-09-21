@@ -15,7 +15,6 @@ import { applyEvent, emptyState } from './reduce'
 import { Rng } from './rng'
 import { type Minor } from './money'
 import {
-  CANDLELIGHT_SPEED_MUL,
   DIFFICULTIES,
   type DifficultyConfig,
   DAYS_PER_MONTH,
@@ -140,10 +139,17 @@ export class Engine {
     return Math.max(0, until - this.st.hour)
   }
 
-  /** How long a batch takes right now. Candlelight is slower. */
-  private recipeHours(recipe: { hours: number }): number {
-    const mul = this.st.evening ? CANDLELIGHT_SPEED_MUL : 1
-    return recipe.hours * this.cfg.time.productionSpeedMul * mul
+  /**
+   * How long a batch takes.
+   *
+   * The one place that answers this. The back room used to work it out for
+   * itself and quietly disagreed with the engine after dark; a quoted figure
+   * that is not the figure charged is worse than no figure at all.
+   */
+  hoursToMake(recipeId: RecipeId, batches = 1): number {
+    const recipe = this.world.recipes[recipeId]
+    if (!recipe) return 0
+    return recipe.hours * batches * this.cfg.time.productionSpeedMul
   }
   netWorth() {
     return netWorth(this.st, this.world)
@@ -601,7 +607,7 @@ export class Engine {
       return fail('There is not the money for lamp oil.')
     }
 
-    const hours = this.recipeHours(recipe) * batches
+    const hours = this.hoursToMake(recipeId, batches)
     if (hours > this.hoursLeft) {
       return fail(
         this.st.evening
@@ -1080,7 +1086,7 @@ export class Engine {
     const canMake = this.st.knownRecipes.some((id) => {
       const r = this.world.recipes[id]
       if (!r) return false
-      if (this.recipeHours(r) > this.hoursLeft) return false
+      if (this.hoursToMake(r.id) > this.hoursLeft) return false
       if (!r.equipment.every((e) => this.st.equipment.some((q) => q.item === e))) return false
       return r.inputs.every((i) => hasAvailable(this.st, i.item, i.qty))
     })

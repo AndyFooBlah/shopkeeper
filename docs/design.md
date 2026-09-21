@@ -141,10 +141,18 @@ the candle lit on the sill.
 |---|---|---|---|
 | Evening hours | 3 | 3.5 | 4 |
 
-**The evening must fit at least one batch at every difficulty, or the mechanic is a lie.** Measured against the pool, the first numbers did not: a medium batch took 2.77 hours of candle against 2.5 hours of evening, so the feature silently did nothing on two of three difficulties. Hard is hard because the town is thin, the equipment dear and the price tolerance tight — not because a button quietly has no effect.
+**The evening must fit at least one batch at every difficulty, or the mechanic is a lie.** Measured against the pool, the first numbers did not: a medium batch took 2.77 hours of candle against 2.5 hours of evening, so the feature silently did nothing on two of three difficulties. (Dropping the candlelight penalty gave this more headroom still.) Hard is hard because the town is thin, the equipment dear and the price tolerance tight — not because a button quietly has no effect.
 
-Work goes at 1.25× the hours by candlelight, no customers come, and the other
-shops are shut. Calibration: closing the hole and adding the evening roughly
+Work goes at the **same rate** as daylight, no customers come, and the other
+shops are shut. The evening is simply a few more hours.
+
+> Candlelight was slower at first, which is truer to life and was not worth
+> what it cost. It is one more rule for a child to hold, and — found in
+> playtesting — the back room went on quoting the daylight figure while the
+> engine charged the longer one. A quoted number that is not the number
+> charged is worse than no number at all. `Engine.hoursToMake` is now the only
+> thing that answers "how long does this take", and the UI asks it rather than
+> doing its own arithmetic. Calibration: closing the hole and adding the evening roughly
 cancelled, which is the sign that the evening is a fair replacement rather than
 a giveaway.
 

@@ -121,12 +121,13 @@ export function monthOf(day: number): number {
 /**
  * Working on after dark.
  *
- * The evening must reliably fit AT LEAST ONE batch at every difficulty, or the
- * mechanic is a lie. Measured against the pool: it did not. At 1.35x and 2.5
- * hours, a medium batch took 2.77 hours of candle and the evening fitted
- * nothing at all; hard was worse. Hard is hard because the town is thin, the
- * equipment dear and the price tolerance tight -- not because a feature
- * silently does nothing.
+ * The shop shuts, the customers go home, and the player may sit up making
+ * things for tomorrow. The evening is simply a few more hours: work goes at
+ * the same rate as daylight.
+ *
+ * It used to be slower by candlelight, which is truer to life and was not
+ * worth what it cost. It is one more rule to hold, and it made the hours a
+ * recipe quoted in the back room disagree with the hours it actually took --
+ * the sort of small lie that teaches a child not to trust the numbers.
  */
-export const CANDLELIGHT_SPEED_MUL = 1.25
 export const LAMP_OIL_COST: Minor = 3

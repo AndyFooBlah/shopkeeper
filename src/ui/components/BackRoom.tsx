@@ -38,7 +38,7 @@ export function BackRoom({
           {known.map((r) => {
             const missingKit = r.equipment.filter((e) => !st.equipment.some((q) => q.item === e))
             const short = r.inputs.filter((i) => qtyOf(st, i.item) < i.qty)
-            const hours = r.hours * engine.cfg.time.productionSpeedMul
+            const hours = engine.hoursToMake(r.id)
             const can =
               !waiting && missingKit.length === 0 && short.length === 0 && hours <= engine.hoursLeft
             return (

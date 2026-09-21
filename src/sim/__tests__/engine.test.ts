@@ -572,15 +572,17 @@ describe('working on by candlelight', () => {
     expect(engine.state.cash).toBe(afterFirst)
   })
 
-  it('goes slower than working in daylight', () => {
-    const day = shutUpShop(73)
-    const dayHours = day.recipe.hours * day.engine.cfg.time.productionSpeedMul
-
+  it('takes exactly as long as it would by daylight', () => {
+    // Candlelight was slower once. It was an extra rule to hold in your head,
+    // and it made the hours the back room quoted disagree with the hours it
+    // actually charged -- the sort of small lie that teaches a child not to
+    // trust the numbers on the screen.
     const { engine, recipe } = shutUpShop(73)
+    const quoted = engine.hoursToMake(recipe.id)
     const before = engine.hoursLeft
     expect(engine.produce(recipe.id).ok).toBe(true)
-    const spent = before - engine.hoursLeft
-    expect(spent).toBeGreaterThan(dayHours)
+    expect(before - engine.hoursLeft).toBeCloseTo(quoted, 5)
+    expect(quoted).toBeCloseTo(recipe.hours * engine.cfg.time.productionSpeedMul, 5)
   })
 
   it('brings no customers and the other shops are shut', () => {
