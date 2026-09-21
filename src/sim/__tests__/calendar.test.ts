@@ -62,3 +62,40 @@ describe('the wall calendar', () => {
     expect(monthGrid(1, 1).label).toBe('October 1883')
   })
 })
+
+describe('naming a day the way a person would', () => {
+  it('gives ordinals correctly, awkward teens included', async () => {
+    const { ordinal } = await import('../calendar')
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(ordinal)).toEqual([
+      '1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th',
+    ])
+  })
+
+  it('names a trading day as a weekday and a date', async () => {
+    const { formatDayRef, weekdayOf } = await import('../calendar')
+    expect(formatDayRef(1)).toBe('Monday the 3rd')
+    expect(weekdayOf(5)).toBe('Friday')
+  })
+
+  it('prefers today, tomorrow and yesterday when they apply', async () => {
+    const { formatDue } = await import('../calendar')
+    expect(formatDue(7, 7)).toBe('today')
+    expect(formatDue(8, 7)).toBe('tomorrow')
+    expect(formatDue(6, 7)).toBe('yesterday')
+    // Anything further off gets a name and a number.
+    expect(formatDue(10, 7)).toBe('Friday the 14th')
+  })
+
+  it('agrees with the wall calendar', async () => {
+    const { formatDue, dateOfDay, monthGrid } = await import('../calendar')
+    // Whatever formatDue says for a day, that date is in the grid and open.
+    for (const day of [1, 7, 12, 21]) {
+      const d = dateOfDay(day)
+      const grid = monthGrid(day)
+      const cell = grid.cells.find((c) => c.date === d.getUTCDate() && c.tradingDay === day)
+      expect(cell, `day ${day}`).toBeDefined()
+      expect(cell!.closed).toBe(false)
+      expect(formatDue(day, day)).toBe('today')
+    }
+  })
+})

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Engine } from '../../sim/engine'
-import { monthOf } from '../../sim/config'
+import { formatDate, formatDateShort, weekdayOf } from '../../sim/calendar'
 
 /**
  * Going back.
@@ -51,14 +51,15 @@ export function Rewind({ engine, onChange }: { engine: Engine; onChange: () => v
               }
             }}
           >
-            {confirming === day ? 'Really?' : `Day ${day}`}
-            <span className="rewind-month">month {monthOf(day)}</span>
+            {confirming === day ? 'Really?' : weekdayOf(day).slice(0, 3)}
+            <span className="rewind-month">{formatDateShort(day).replace(' 1883', '')}</span>
           </button>
         ))}
       </div>
       {confirming !== null && (
         <p className="counter-reply">
-          Going back to the close of day {confirming} will undo everything after it.{' '}
+          Going back to the close of {formatDate(confirming)} will undo everything
+          after it.{' '}
           <button className="btn btn-small" onClick={() => setConfirming(null)}>
             Leave it
           </button>

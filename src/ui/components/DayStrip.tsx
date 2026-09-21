@@ -1,5 +1,5 @@
 import type { Engine } from '../../sim/engine'
-import { formatDate } from '../../sim/calendar'
+import { formatDate, weekdayOf } from '../../sim/calendar'
 
 /**
  * Where you are in the day, and the one thing to do next.
@@ -75,7 +75,7 @@ export function DayStrip({
         <span className="daystrip-label">{label}</span>
         {!lost && phase === 'before' && (
           <button className="btn btn-primary btn-small" onClick={onOpen}>
-            {st.day === 0 ? 'Open the shop' : `Open up for day ${st.day + 1}`}
+            {st.day === 0 ? 'Open the shop' : `Open up for ${weekdayOf(st.day + 1)}`}
           </button>
         )}
         {phase === 'trading' && (

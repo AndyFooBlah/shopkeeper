@@ -7,6 +7,7 @@ import { Rewind } from './Rewind'
 import { Charts } from './Charts'
 import { Diary } from './Diary'
 import { describeQty } from '../../sim/naming'
+import { formatDateShort, formatDue } from '../../sim/calendar'
 
 type Tab = 'ledger' | 'charts' | 'diary' | 'recipes' | 'orders' | 'rewind'
 
@@ -101,7 +102,7 @@ export function Journals({ engine, onChange }: { engine: Engine; onChange: () =>
                     ? 'overdue'
                     : o.dueDay === st.day
                       ? 'due today'
-                      : `due day ${o.dueDay}`
+                      : `due ${formatDue(o.dueDay, st.day)}`
                   : o.status
               return (
                 <li key={o.id} className={`order-${o.status}`}>
@@ -159,7 +160,7 @@ function Ledger({ engine }: { engine: Engine }) {
         <table className="ledger">
           <thead>
             <tr>
-              <th>Day</th>
+              <th>Date</th>
               <th className="num">Sales</th>
               <th className="num">Took</th>
               <th className="num">Goods cost</th>
@@ -170,7 +171,7 @@ function Ledger({ engine }: { engine: Engine }) {
           <tbody>
             {[...byDay.entries()].reverse().map(([day, r]) => (
               <tr key={day}>
-                <td>{day}</td>
+                <td>{formatDateShort(day)}</td>
                 <td className="num">{r.sales || '—'}</td>
                 <td className="num">{r.revenue ? format(r.revenue) : '—'}</td>
                 <td className="num cost">{r.cogs ? format(r.cogs) : '—'}</td>

@@ -1,6 +1,7 @@
 import type { Engine } from '../sim/engine'
 import { format, formatColloquial, type Minor } from '../sim/money'
 import { describeQty } from '../content/dialogue'
+import { formatDue } from '../sim/calendar'
 import { asBareQuote, extractPrices, looksLikeInjection } from './fastpath'
 import type { ConverseRequest, ConverseResponse, Utterance } from './contract'
 import { MAX_PLAYER_CHARS } from './contract'
@@ -156,7 +157,7 @@ export async function takeTurn(
       if (!res.ok) return { lines, ended: false, source: 'model' }
       lines.push({
         who: 'shopkeeper',
-        text: `Written down: ${describeQty(item!, reply.proposal.qty)} for day ${dueDay}, at ${format(reply.proposal.unitPrice)} each.`,
+        text: `Written down: ${describeQty(item!, reply.proposal.qty)} for ${formatDue(dueDay, engine.state.day)}, at ${format(reply.proposal.unitPrice)} each.`,
       })
       return {
         lines,

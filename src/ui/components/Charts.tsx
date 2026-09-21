@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Engine } from '../../sim/engine'
 import { format, type Minor } from '../../sim/money'
 import { expectedNetWorth } from '../../sim/living'
+import { formatDate, formatShortDate } from '../../sim/calendar'
 import { STARTING_CASH, DAYS_PER_MONTH } from '../../sim/config'
 
 /**
@@ -119,7 +120,7 @@ function WorthChart({ data }: { data: DayPoint[] }) {
         viewBox={`0 0 ${W} ${H}`}
         className="chart"
         role="img"
-        aria-label={`The shop is worth ${format(last.worth)} on day ${last.day}, against a needed pace of ${format(last.expected)}.`}
+        aria-label={`The shop is worth ${format(last.worth)} on ${formatDate(last.day)}, against a needed pace of ${format(last.expected)}.`}
         onMouseLeave={() => setHover(null)}
       >
         {/* recessive gridlines, labelled at the ends only */}
@@ -161,13 +162,15 @@ function WorthChart({ data }: { data: DayPoint[] }) {
           />
         ))}
 
-        <text x={pad.l} y={H - 8} className="axis-label">day {data[0]!.day}</text>
-        <text x={W - pad.r} y={H - 8} className="axis-label" textAnchor="end">day {last.day}</text>
+        <text x={pad.l} y={H - 8} className="axis-label">{formatShortDate(data[0]!.day)}</text>
+        <text x={W - pad.r} y={H - 8} className="axis-label" textAnchor="end">
+          {formatShortDate(last.day)}
+        </text>
       </svg>
 
       <p className={`chart-note ${ahead ? 'good' : 'bad'}`}>
         {point
-          ? `Day ${point.day}: worth ${format(point.worth)}, needed ${format(point.expected)}.`
+          ? `${formatDate(point.day)}: worth ${format(point.worth)}, needed ${format(point.expected)}.`
           : ahead
             ? `Ahead of the pace by ${format(last.worth - last.expected)} with ${Math.max(0, DAYS_PER_MONTH - last.day)} trading days to go.`
             : `Behind the pace by ${format(last.expected - last.worth)} with ${Math.max(0, DAYS_PER_MONTH - last.day)} trading days to go.`}
@@ -226,15 +229,15 @@ function FlowChart({ data }: { data: DayPoint[] }) {
           )
         })}
 
-        <text x={pad.l} y={H - 8} className="axis-label">day {recent[0]!.day}</text>
+        <text x={pad.l} y={H - 8} className="axis-label">{formatShortDate(recent[0]!.day)}</text>
         <text x={W - pad.r} y={H - 8} className="axis-label" textAnchor="end">
-          day {recent[recent.length - 1]!.day}
+          {formatShortDate(recent[recent.length - 1]!.day)}
         </text>
       </svg>
 
       <p className="chart-note">
         {point
-          ? `Day ${point.day}: took ${format(point.took)}, spent ${format(point.spent)}.`
+          ? `${formatDate(point.day)}: took ${format(point.took)}, spent ${format(point.spent)}.`
           : 'The last fortnight of trading.'}
       </p>
     </section>
@@ -248,7 +251,7 @@ function FiguresTable({ data }: { data: DayPoint[] }) {
       <table className="ledger">
         <thead>
           <tr>
-            <th>Day</th>
+            <th>Date</th>
             <th className="num">Worth</th>
             <th className="num">Pace</th>
             <th className="num">Took</th>
@@ -258,7 +261,7 @@ function FiguresTable({ data }: { data: DayPoint[] }) {
         <tbody>
           {[...data].reverse().map((d) => (
             <tr key={d.day}>
-              <td>{d.day}</td>
+              <td>{formatShortDate(d.day)}</td>
               <td className="num">{format(d.worth)}</td>
               <td className="num cost">{format(d.expected)}</td>
               <td className="num">{d.took ? format(d.took) : '—'}</td>

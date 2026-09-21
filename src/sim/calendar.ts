@@ -102,3 +102,46 @@ export function monthGrid(forDay: number, offsetMonths = 0): CalendarMonth {
     cells,
   }
 }
+
+/** "3rd", "21st" — how a date is spoken. */
+export function ordinal(n: number): string {
+  const rem100 = n % 100
+  if (rem100 >= 11 && rem100 <= 13) return `${n}th`
+  switch (n % 10) {
+    case 1: return `${n}st`
+    case 2: return `${n}nd`
+    case 3: return `${n}rd`
+    default: return `${n}th`
+  }
+}
+
+/** "Saturday" */
+export function weekdayOf(day: number): string {
+  return DAY_NAMES[dateOfDay(day).getUTCDay()]!
+}
+
+/** "Saturday the 8th" — how a shopkeeper names a day to a customer. */
+export function formatDayRef(day: number): string {
+  const d = dateOfDay(day)
+  return `${DAY_NAMES[d.getUTCDay()]} the ${ordinal(d.getUTCDate())}`
+}
+
+/** "3 Sep 1883" */
+export function formatDateShort(day: number): string {
+  const d = dateOfDay(day)
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]?.slice(0, 3)} ${d.getUTCFullYear()}`
+}
+
+/**
+ * A due date as it would actually be said.
+ *
+ * "Day 9" is a number out of a spreadsheet; the calendar on the wall says
+ * Tuesday the 11th, and the two must agree or a child is asked to hold a
+ * conversion in their head.
+ */
+export function formatDue(day: number, today: number): string {
+  if (day === today) return 'today'
+  if (day === today + 1) return 'tomorrow'
+  if (day === today - 1) return 'yesterday'
+  return formatDayRef(day)
+}

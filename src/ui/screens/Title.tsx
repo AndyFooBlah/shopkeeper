@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Difficulty } from '../../sim/types'
 import { summarise, type SaveFile } from '../../sim/save'
+import { formatDate } from '../../sim/calendar'
 
 const TIERS: { id: Difficulty; label: string; ages: string; blurb: string }[] = [
   { id: 'easy', label: 'Apprentice', ages: 'ages 7–10', blurb: 'A busy town that knows what it wants. Almost any honest plan will do.' },
@@ -33,7 +34,8 @@ export function Title({
           <p className="title-eyebrow">California, 1883</p>
           <h1 className="title-name">Shopkeeper</h1>
           <p className="title-sub">
-            You left a shop open. {previous.playerName} was on day {previous.day}
+            You left a shop open. {previous.playerName} was at it on{' '}
+            {previous.day > 0 ? formatDate(previous.day) : 'the first morning'}
             {previous.rewinds > 0 && `, having gone back ${previous.rewinds} time${previous.rewinds === 1 ? '' : 's'}`}.
           </p>
           <div className="resume-actions">

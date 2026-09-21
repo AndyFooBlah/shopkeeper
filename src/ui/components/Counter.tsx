@@ -3,6 +3,7 @@ import type { Engine } from '../../sim/engine'
 import { format, parsePrice } from '../../sim/money'
 import { availableQty } from '../../sim/inventory'
 import { describeQty } from '../../sim/naming'
+import { formatDue } from '../../sim/calendar'
 import { takeTurn } from '../../ai/conversation'
 import type { Utterance } from '../../ai/contract'
 import { play } from '../sound'
@@ -194,8 +195,7 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
                     <strong>{describeQty(item!, o.reserved)}</strong> for{' '}
                     {engine.state.customers[o.customer]?.name ?? 'a customer'},{' '}
                     <em className={days <= 1 ? 'due-soon' : undefined}>
-                      due day {o.dueDay}
-                      {days <= 0 ? ' — today' : days === 1 ? ' — tomorrow' : ` — in ${days} days`}
+                      due {formatDue(o.dueDay, engine.state.day)}
                     </em>
                   </span>
                   <button
@@ -329,7 +329,7 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
                         ...x.lines,
                         {
                           who: 'shopkeeper',
-                          text: `Written down: ${item ? describeQty(item, qty) : qty} for day ${res.value.dueDay}, at ${format(price)} each.`,
+                          text: `Written down: ${item ? describeQty(item, qty) : qty} for ${formatDue(res.value.dueDay, engine.state.day)}, at ${format(price)} each.`,
                         },
                       ],
                       outcome: 'Written into the order book.',

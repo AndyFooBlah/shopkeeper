@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Engine } from '../../sim/engine'
+import { formatDate } from '../../sim/calendar'
 
 /**
  * The diary: the one journal the player writes in.
@@ -34,7 +35,7 @@ export function Diary({ engine, onChange }: { engine: Engine; onChange: () => vo
         {days.map((day) => (
           <li key={day}>
             <div className="diary-head">
-              <strong>Day {day}</strong>
+              <strong>{formatDate(day)}</strong>
               {editing === day ? (
                 <span className="diary-actions">
                   <button
