@@ -5,16 +5,19 @@ import { displayCost } from '../../sim/economy'
 import { CATEGORIES, shelfItems } from '../../content/categories'
 import { play } from '../sound'
 import { WaitingNotice } from './WaitingNotice'
+import { ShoppingList } from './ShoppingList'
 
 /** Stock, equipment and the work of making things. */
 export function BackRoom({
   engine,
   onChange,
   onGoToCounter,
+  onTakeToShop,
 }: {
   engine: Engine
   onChange: () => void
   onGoToCounter: () => void
+  onTakeToShop: (supplier: string, lines: { item: string; qty: number }[]) => void
 }) {
   const st = engine.state
   const w = engine.world
@@ -74,6 +77,8 @@ export function BackRoom({
           })}
         </ul>
       </section>
+
+      <ShoppingList engine={engine} onTakeToShop={onTakeToShop} />
 
       <Shelves engine={engine} />
 

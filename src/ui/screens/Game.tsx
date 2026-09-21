@@ -44,6 +44,8 @@ export function GameScreen({
   const [view, setView] = useState<View>('shop')
   const [verdictSeen, setVerdictSeen] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
+  /** A shopping list handed from the back room to a shop counter. */
+  const [basket, setBasket] = useState<{ supplier: string; lines: { item: string; qty: number }[] } | null>(null)
   const [quiet, setQuiet] = useState(isMuted())
 
   /**
@@ -303,6 +305,10 @@ export function GameScreen({
             engine={engine}
             onChange={() => act(() => undefined)}
             onGoToCounter={() => setView('shop')}
+            onTakeToShop={(supplier, lines) => {
+              setBasket({ supplier, lines })
+              setView('town')
+            }}
           />
         )}
         {view === 'town' && (
@@ -310,6 +316,8 @@ export function GameScreen({
             engine={engine}
             onChange={() => act(() => undefined)}
             onGoToCounter={() => setView('shop')}
+            handedList={basket}
+            onListTaken={() => setBasket(null)}
           />
         )}
         {view === 'journals' && (

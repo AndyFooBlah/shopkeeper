@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Engine } from '../../sim/engine'
 import { format } from '../../sim/money'
 import { play } from '../sound'
@@ -16,15 +16,34 @@ export function Town({
   engine,
   onChange,
   onGoToCounter,
+  handedList,
+  onListTaken,
 }: {
   engine: Engine
   onChange: () => void
   onGoToCounter: () => void
+  /** A list worked out in the back room and carried to the counter. */
+  handedList?: { supplier: string; lines: { item: string; qty: number }[] } | null
+  onListTaken?: () => void
 }) {
   const w = engine.world
   const [openShop, setOpenShop] = useState<string | null>(null)
   const [order, setOrder] = useState<Record<string, number>>({})
   const [note, setNote] = useState<string | null>(null)
+
+  /**
+   * Walk straight into the right shop with the basket already filled.
+   *
+   * The point of working out a list is not having to carry it in your head to
+   * the other end of the street.
+   */
+  useEffect(() => {
+    if (!handedList) return
+    setOpenShop(handedList.supplier)
+    setOrder(Object.fromEntries(handedList.lines.map((l) => [l.item, l.qty])))
+    setNote('Your list, ready to buy.')
+    onListTaken?.()
+  }, [handedList, onListTaken])
 
   const suppliers = Object.values(w.suppliers)
   const waiting = engine.currentCustomer ?? engine.waitingCustomer()

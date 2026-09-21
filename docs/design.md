@@ -345,6 +345,10 @@ The player begins with **three known recipes in every difficulty**. What changes
 
 Further recipes are learned by reading books at the library — half a day each, possibly a small fee. Customer requests act as the hint system: someone asking for an apple pie surfaces a *Baking* book on the library shelf.
 
+**What you would need.** The back room works out the shopping: say how many of something you want to make, and it gives the batches, the hours, the equipment you lack, and what to buy — need against what is on the shelf, grouped into trips, with the cost of each. It follows the chain down through anything that cannot be bought, only made. A button hands the list straight to that shop's counter with the basket filled.
+
+> Arithmetic across four ingredients, what is in stock and what is put by for an order is bookkeeping, not judgement. The decisions the game is about are what to make and what to charge. It counts only stock that is actually free, so goods promised to somebody are never quietly spent on the plan, and it shows the **hours** beside the money because hours are what the shop actually runs out of.
+
 **The journal shows a known recipe's full dependency tree, including equipment, before the player invests.** Buying an oven and only then discovering you also need a mill is a frustration trap, not a lesson.
 
 ---

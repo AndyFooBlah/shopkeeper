@@ -299,6 +299,26 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .order-missed { color: var(--red); }
 .order-fulfilled { color: var(--green); }
 
+.shopping-list { border-color: var(--blue); }
+.plan-controls { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 0.7rem; }
+.plan-controls label { display: flex; flex-direction: column; gap: 2px; }
+.plan-controls span { font-size: 0.7rem; color: var(--ink-faint); font-family: var(--type); }
+.plan-recipe select { font-family: var(--body); font-size: 0.95rem; padding: 0.3rem; background: var(--paper); color: var(--ink); border: 2px solid var(--rule); }
+.plan-summary { font-size: 0.88rem; margin: 0 0 0.6rem; }
+.plan-summary em { font-style: normal; color: var(--ink-faint); }
+.plan-table { margin-bottom: 0.6rem; }
+.plan-table th { font-family: var(--type); font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); border-bottom: 1px solid var(--rule); padding: 0.2rem 0.35rem; text-align: left; }
+.plan-table th.num { text-align: right; }
+.req-ok td { opacity: 0.55; }
+.plan-sub { border-left: 3px solid var(--rule); padding-left: 0.6rem; margin-bottom: 0.6rem; }
+.plan-sub h3 { margin-top: 0; }
+.plan-done { color: var(--green); font-family: var(--display); margin: 0.4rem 0 0; }
+.plan-trips { border-top: 2px solid var(--rule); padding-top: 0.5rem; }
+.plan-trip { margin-bottom: 0.5rem; }
+.plan-trip-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-trip-head strong { flex: 1; min-width: 140px; }
+.plan-trip-lines { margin: 0.1rem 0 0; font-size: 0.82rem; color: var(--ink-soft); }
+
 /* --- town --------------------------------------------------------------- */
 .town-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
 .shopfront {
