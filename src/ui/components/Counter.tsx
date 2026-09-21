@@ -40,6 +40,25 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
   const c = engine.currentCustomer
   const customerId = c?.customer ?? null
 
+  /**
+   * Somebody already waiting is served the moment you walk through.
+   *
+   * Coming back from the back room to be told "nobody waiting, ring the bell"
+   * about the very person who interrupted you is nonsense. Only on arriving,
+   * though: after an exchange finishes, the transcript stays up until the
+   * player rings for the next one, so a sale is not swept off the screen by
+   * whoever is behind it in the queue.
+   */
+  useEffect(() => {
+    if (c || exchange || !engine.state.dayOpen) return
+    if (!engine.waitingCustomer()) return
+    const got = engine.nextCustomer()
+    if (got) {
+      play('bell')
+      onChange()
+    }
+  }, [c, exchange, engine, onChange])
+
   /** A new person at the counter starts a new exchange, with their words. */
   useEffect(() => {
     if (!c || customerId === seenCustomer.current) return

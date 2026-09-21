@@ -3,7 +3,7 @@ import { monthGrid } from '../../sim/calendar'
 import { MONTHLY_RENT } from '../../sim/config'
 import { format } from '../../sim/money'
 
-const COLS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const COLS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /**
  * The wall calendar.
@@ -33,7 +33,10 @@ export function Calendar({ day, compact = false }: { day: number; compact?: bool
         <thead>
           <tr>
             {COLS.map((c, i) => (
-              <th key={i} scope="col">{c}</th>
+              <th key={i} scope="col">
+                <span className="col-long">{c}</span>
+                <span className="col-short">{c[0]}</span>
+              </th>
             ))}
           </tr>
         </thead>
@@ -55,6 +58,7 @@ export function Calendar({ day, compact = false }: { day: number; compact?: bool
                   <td key={i} className={classes}>
                     <span className="cal-date">{cell.date}</span>
                     {cell.rentDue && <span className="cal-mark">rent</span>}
+                    {cell.closed && <span className="cal-note">shut</span>}
                     {cell.past && <span className="cal-cross" aria-hidden="true" />}
                   </td>
                 )

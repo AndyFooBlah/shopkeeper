@@ -510,39 +510,69 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
   font-family: var(--type); font-size: 9px; fill: var(--red); letter-spacing: 0.1em;
 }
 
-/* --- the wall calendar --- */
-.calendar { max-width: 340px; }
-.calendar-head { display: flex; align-items: center; gap: 8px; }
-.calendar-head h2 { flex: 1; text-align: center; border: none; margin: 0; padding: 0; font-size: 1.1rem; }
-.calendar-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.calendar-grid th {
-  font-family: var(--type); font-size: 0.62rem; color: var(--ink-faint);
-  padding: 0.25rem 0; border-bottom: 2px solid var(--rule); text-align: center;
+/* --- the wall calendar --------------------------------------------------
+ * Ruled like a printed wall calendar: a heavy box, square cells, the date in
+ * the top-left corner of each, and days already traded struck through.
+ */
+.calendar { max-width: 420px; }
+.calendar-head { display: flex; align-items: center; gap: 8px; margin-bottom: 0.5rem; }
+.calendar-head h2 {
+  flex: 1; text-align: center; border: none; margin: 0; padding: 0;
+  font-size: 1.35rem; letter-spacing: 0.02em;
 }
-.calendar-grid td { height: 34px; text-align: center; vertical-align: middle; position: relative; border: 1px solid var(--rule); }
-.cal-pad { border: none !important; }
-.cal-date { font-family: var(--type); font-size: 0.8rem; }
-.cal-closed { background: repeating-linear-gradient(45deg, transparent, transparent 3px, var(--rule) 3px, var(--rule) 4px); opacity: 0.45; }
-.cal-past .cal-date { opacity: 0.45; }
+.calendar-grid {
+  width: 100%; border-collapse: collapse; table-layout: fixed;
+  border: 3px solid var(--ink-soft); background: var(--paper);
+}
+.calendar-grid th {
+  font-family: var(--type); font-size: 0.6rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--paper);
+  background: var(--ink-soft); padding: 0.3rem 0; text-align: center;
+  border-right: 1px solid var(--rule);
+}
+.calendar-grid th:last-child { border-right: none; }
+.col-short { display: none; }
+.calendar-grid td {
+  height: 46px; vertical-align: top; position: relative;
+  border: 1px solid var(--rule); padding: 2px 3px;
+}
+.cal-pad { background: var(--paper-2); }
+.cal-date { font-family: var(--type); font-size: 0.82rem; line-height: 1; }
+.cal-closed { background: var(--paper-2); }
+.cal-closed .cal-date { opacity: 0.4; }
+.cal-past .cal-date { opacity: 0.5; }
 .cal-cross {
-  position: absolute; inset: 4px; pointer-events: none;
+  position: absolute; inset: 3px; pointer-events: none;
   background:
     linear-gradient(to top right, transparent calc(50% - 1px), var(--ink-faint) 50%, transparent calc(50% + 1px)),
     linear-gradient(to bottom right, transparent calc(50% - 1px), var(--ink-faint) 50%, transparent calc(50% + 1px));
-  opacity: 0.7;
+  opacity: 0.55;
 }
-.cal-today { outline: 3px solid var(--gold); outline-offset: -3px; }
-.cal-today .cal-date { font-weight: 700; }
+.cal-today { outline: 3px solid var(--gold); outline-offset: -3px; background: var(--paper-3); }
+.cal-today .cal-date { font-weight: 700; opacity: 1; }
+.cal-rent { background: rgba(156, 50, 32, 0.12); }
 .cal-rent .cal-date { color: var(--red); font-weight: 700; }
-.cal-mark {
-  display: block; font-family: var(--type); font-size: 0.5rem;
-  text-transform: uppercase; letter-spacing: 0.04em; color: var(--red); line-height: 1;
+.cal-mark, .cal-note {
+  position: absolute; left: 3px; right: 3px; bottom: 3px;
+  font-family: var(--type); font-size: 0.5rem; line-height: 1;
+  text-transform: uppercase; letter-spacing: 0.05em;
 }
-.calendar-key { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.72rem; color: var(--ink-faint); margin: 0.6rem 0 0; }
+.cal-mark { color: var(--red); }
+.cal-note { color: var(--ink-faint); opacity: 0.6; }
+.calendar-key {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 0.72rem; color: var(--ink-faint); margin: 0.6rem 0 0;
+}
 .key-swatch { width: 11px; height: 11px; display: inline-block; border: 1px solid var(--rule); margin-left: 8px; }
 .calendar-key .key-swatch:first-child { margin-left: 0; }
-.cal-rent-key { background: var(--red); }
-.cal-closed-key { background: repeating-linear-gradient(45deg, transparent, transparent 2px, var(--rule) 2px, var(--rule) 3px); }
+.cal-rent-key { background: rgba(156, 50, 32, 0.35); }
+.cal-closed-key { background: var(--paper-2); }
+
+@media (max-width: 520px) {
+  .col-long { display: none; }
+  .col-short { display: inline; }
+  .calendar-grid td { height: 38px; }
+}
 
 /* --- the clock ---------------------------------------------------------- */
 .clock { flex: none; }
