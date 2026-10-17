@@ -70,6 +70,17 @@ export async function converse(
          * Do NOT reach for thinkingLevel: 'MINIMAL' instead. It is rejected
          * here and returns an empty candidate with no finishReason, which
          * reads like a network fault rather than a config error.
+         *
+         * Re-measured 2026-10-16, and the attribution above is wrong: it is
+         * the responseSchema below that suppresses thinking, not this field.
+         * Same prompt, budget zero either way -- with a schema, 5 of 5 calls
+         * reported 0 thinking tokens; without one, 107 and 384 on two of
+         * three, and the 384 left only 12 tokens of output inside a 400 cap,
+         * i.e. a truncated answer. Keep the field, since it costs nothing and
+         * may be honoured on another model, but do NOT add a plain-text call
+         * to this file and expect it to hold. Both calls here carry a schema;
+         * a third one must too, or be given room for thinking it will do
+         * anyway. Thought tokens bill at the OUTPUT rate.
          */
         thinkingConfig: { thinkingBudget: 0 },
         maxOutputTokens: 400,
