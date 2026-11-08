@@ -1,0 +1,113 @@
+# Deploy on merge to main (dependency program, AndyFooBlah/andy-private-docs#57).
+# Same as `npm run deploy:cloudrun`: a source deploy of Cloud Run service
+# shopkeeper, then scripts/verify-deploy.sh. Keyless auth via WIF.
+#
+# --set-env-vars and --set-secrets REPLACE the whole set (that once took the
+# playtest gate off; see verify-deploy.sh). The lists below are the service's
+# complete set as of 2026-11-08; keep them identical to package.json's
+# deploy:cloudrun. Ends with a smoke test; on failure traffic goes back to the
+# previous revision.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  PROJECT: shopkeeper-game
+  REGION: us-west1
+  SERVICE: shopkeeper
+  URL: https://shopkeeper-930198607900.us-west1.run.app
+  WIF_PROVIDER: projects/930198607900/locations/global/workloadIdentityPools/github/providers/shopkeeper-repo
+  DEPLOY_SA: github-deploy@shopkeeper-game.iam.gserviceaccount.com
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/deps-toolchain
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      prev_revision: ${{ steps.prev.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Record what is live (for rollback)
+        id: prev
+        run: |
+          set -euo pipefail
+          rev=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
+            --format='value(status.traffic[0].revisionName)')
+          [ -n "$rev" ] || { echo "::error::could not read the live revision"; exit 1; }
+          echo "revision=$rev" >> "$GITHUB_OUTPUT"; echo "live before deploy: $rev"
+      - name: Deploy (same command as npm run deploy:cloudrun)
+        run: |
+          gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION" --allow-unauthenticated \
+            --set-env-vars PLAYTEST_USER=player \
+            --set-secrets GEMINI_API_KEY=gemini-key:latest,PLAYTEST_PASSWORD=playtest-password:latest
+          gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-latest
+      - name: Verify the gate and that nothing served holds a key
+        run: npm run verify:deploy
+      - name: Roll back on failure
+        if: failure() && steps.prev.outcome == 'success'
+        env:
+          PREV_REVISION: ${{ steps.prev.outputs.revision }}
+        run: |
+          gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-revisions="$PREV_REVISION=100"
+          echo "::error::deploy failed; traffic back on $PREV_REVISION"
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write   # only used by the rollback steps
+    steps:
+      # The game is gated: the public must get 401 and no UI.
+      - uses: AndyFooBlah/uptime/smoke@main
+        with:
+          url: ${{ env.URL }}/
+          ui-text: ""
+          status: "401"
+
+      - if: failure()
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+      - if: failure()
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Roll back and fail
+        if: failure()
+        env:
+          PREV_REVISION: ${{ needs.deploy.outputs.prev_revision }}
+        run: |
+          gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-revisions="$PREV_REVISION=100"
+          echo "::error::smoke test failed; traffic back on $PREV_REVISION"
+          exit 1
