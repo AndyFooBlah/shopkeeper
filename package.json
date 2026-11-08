@@ -16,17 +16,17 @@
     "deploy:cloudrun": "gcloud run deploy shopkeeper --source . --project shopkeeper-game --region us-west1 --allow-unauthenticated --set-env-vars PLAYTEST_USER=player --set-secrets GEMINI_API_KEY=gemini-key:latest,PLAYTEST_PASSWORD=playtest-password:latest && npm run verify:deploy"
   },
   "dependencies": {
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.2",
+    "@types/node": "^26.6.6",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.0",
-    "tsx": "^4.20.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
-    "vitest": "^5.0.1"
+    "vitest": "^5.1.0"
   }
 }
