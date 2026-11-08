@@ -21,7 +21,11 @@ function passRate(strategy: string, difficulty: Difficulty): number {
   return passed / SEEDS
 }
 
-describe('calibration', () => {
+// Each case plays up to a few hundred whole games. That takes ~1.5 s on a
+// laptop but can pass 5 s (vitest's default) on a shared 4-core CI runner
+// running every test file at once, which made CI red at random. The limit is
+// only about time; the pass-rate assertions are unchanged.
+describe('calibration', { timeout: 30_000 }, () => {
   it('easy is winnable by making things earnestly', () => {
     expect(passRate('diligent', 'easy')).toBeGreaterThanOrEqual(0.8)
     expect(passRate('sensible', 'easy')).toBeGreaterThanOrEqual(0.7)
