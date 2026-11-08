@@ -1,0 +1,150 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number (set by deps-fixer after it pushes a fix)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || inputs.pr || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/deps-toolchain
+      - run: npm ci
+      - run: npm run typecheck
+      # Unit, integration, calibration and secret-leak tests. No GEMINI_API_KEY
+      # here on purpose: the tests use a canary key and never call the model.
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    # Exercises Dependabot's docker updates: the production image must build,
+    # start, and keep the playtest gate shut (test password, not the real one).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t shopkeeper:ci .
+      - name: Start the image and check the gate
+        run: |
+          set -euo pipefail
+          docker run -d --name sk -p 8080:8080 -e PLAYTEST_USER=player -e PLAYTEST_PASSWORD=ci-test-only shopkeeper:ci
+          for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/)
+          ok=$(curl -s -o /dev/null -w '%{http_code}' -u player:ci-test-only http://localhost:8080/)
+          docker logs sk
+          [ "$code" = 401 ] || { echo "::error::gate is open: / returned $code"; exit 1; }
+          [ "$ok" = 200 ] || { echo "::error::the right password got $ok"; exit 1; }
+          echo "image starts; / is 401 without a password and 200 with one"
+
+  # ---------------------------------------------------------------------------
+  # Dependency program (AndyFooBlah/andy-private-docs#57, deps/POLICY.md there).
+  # Same block in every repo. A Dependabot PR (or a deps-fixer PR) that passes
+  # the jobs above is merged and, if the app is deployed, redeployed. One that
+  # fails is handed to deps-fixer.yml. Tier and deploy workflow are set below.
+  # ---------------------------------------------------------------------------
+  deps-merge:
+    name: deps / merge
+    needs: [test, docker]
+    if: >-
+      always() && !cancelled()
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+      && ((github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]')
+          || (github.event_name == 'workflow_dispatch' && inputs.pr != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DEPS_TIER: standard
+      DEPLOY_WORKFLOW: "deploy.yml"
+      OWNER: AndyFooBlah
+      PR: ${{ inputs.pr || github.event.pull_request.number }}
+      TESTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      ALERTS_TOKEN: ${{ secrets.DEPENDABOT_ALERTS_TOKEN }}
+    steps:
+      - name: Merge if policy allows
+        run: |
+          set -euo pipefail
+          info=$(gh pr view "$PR" --json author,headRefName,headRefOid,title,state,baseRefName)
+          author=$(jq -r .author.login <<<"$info"); head=$(jq -r .headRefName <<<"$info")
+          sha=$(jq -r .headRefOid <<<"$info"); title=$(jq -r .title <<<"$info")
+          base=$(jq -r .baseRefName <<<"$info")
+          [ "$(jq -r .state <<<"$info")" = OPEN ] || { echo "PR #$PR is not open"; exit 0; }
+          if [[ "$author" != *dependabot* && "$head" != deps/fix-* ]]; then
+            echo "PR #$PR is not a Dependabot or deps-fixer PR"; exit 0
+          fi
+          [ "$sha" = "$TESTED_SHA" ] || { echo "PR head moved since this run started; the next run decides"; exit 0; }
+
+          security=no
+          if [[ "$head" == deps/fix-* ]]; then security=yes
+          elif [ "$DEPS_TIER" = high ] && [ -n "$ALERTS_TOKEN" ]; then
+            # A rejected or expired token must not block merges; it only means "routine".
+            pkgs=$(GH_TOKEN="$ALERTS_TOKEN" gh api --paginate "repos/$GH_REPO/dependabot/alerts?state=open&per_page=100" \
+              --jq '.[].dependency.package.name' 2>/dev/null | sort -u) \
+              || { echo "::warning::DEPENDABOT_ALERTS_TOKEN was rejected; treating this PR as routine"; pkgs=""; }
+            while read -r p; do
+              [ -n "$p" ] && grep -qiF -- " $p " <<<" $title " && security=yes
+            done <<<"$pkgs"
+          fi
+          echo "tier=$DEPS_TIER security=$security title=$title"
+
+          if [ "$DEPS_TIER" = high ] && [ "$security" = no ]; then
+            gh label create needs-owner-review --color B60205 --description "Routine update in a high-security repo" --force >/dev/null
+            gh pr edit "$PR" --add-label needs-owner-review --add-assignee "$OWNER" >/dev/null
+            echo "High-security repo, routine update: left for owner review"; exit 0
+          fi
+
+          if ! gh pr merge "$PR" --squash --delete-branch --match-head-commit "$sha"; then
+            echo "::warning::merge failed (likely a conflict with another update); asking Dependabot to rebase"
+            [[ "$author" == *dependabot* ]] && gh pr comment "$PR" --body "@dependabot rebase"
+            exit 0
+          fi
+          if [ "$security" = yes ] && [ "$DEPS_TIER" = high ]; then
+            gh pr comment "$PR" --body "@$OWNER security update merged on green CI (high-security repo; review after the fact if you want): $title"
+          fi
+          if [ -n "$DEPLOY_WORKFLOW" ]; then
+            gh workflow run "$DEPLOY_WORKFLOW" --ref "$base"
+            echo "Dispatched $DEPLOY_WORKFLOW on $base"
+          else
+            # Merges by this job don't trigger CI on $base, so test the combined result.
+            gh workflow run "$GITHUB_WORKFLOW" --ref "$base"
+          fi
+
+  deps-fix:
+    name: deps / hand to fixer
+    needs: [test, docker]
+    if: >-
+      always() && !cancelled() && contains(needs.*.result, 'failure')
+      && ((github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]')
+          || (github.event_name == 'workflow_dispatch' && inputs.pr != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ inputs.pr || github.event.pull_request.number }}
+    steps:
+      - run: gh workflow run deps-fixer.yml --ref "${{ github.event.repository.default_branch }}" -f pr="$PR"
