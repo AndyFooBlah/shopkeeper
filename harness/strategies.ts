@@ -131,6 +131,14 @@ export function runGame(
   difficulty: Difficulty,
   rawStrategy: Strategy,
   days = GAME_LENGTH_DAYS,
+  /**
+   * Handed the finished engine, for callers that want the shop rather than
+   * the scoreline -- a save file to load in the browser, say.
+   *
+   * A callback rather than a field on RunResult: the sweep builds tens of
+   * thousands of these and must not keep an engine alive for each one.
+   */
+  capture?: (engine: Engine) => void,
 ): RunResult {
   const strategy = { ...COMPETENT, ...rawStrategy }
   // A cheap deterministic wobble, for habits a beginner keeps imperfectly.
@@ -439,5 +447,6 @@ export function runGame(
   if (st.lostReason) result.lostReason = st.lostReason
   if (focusTrade) result.focus = focusTrade
   if (firstSaleDay !== undefined) result.firstSaleDay = firstSaleDay
+  capture?.(engine)
   return result
 }

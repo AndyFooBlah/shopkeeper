@@ -4,6 +4,8 @@ A business-and-economics game for children. You inherit an empty general store
 in a small California town in 1883 and have one month to prove to the relative
 who gave it to you that you can run it.
 
+![The shop floor: a customer at the counter, the day's trade in the feed, the sign board below](docs/screenshots/01-shop-floor.jpg)
+
 | Document | What it is |
 |---|---|
 | [`docs/design.md`](docs/design.md) | The design: what the game is, what it teaches, every decision and why |
@@ -132,6 +134,17 @@ real accounts are ever wanted.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run build` | Portable static bundle in `dist/` |
 | `npm run serve` | The production server (static + API) on `PORT` |
+
+## What it looks like
+
+| | |
+|---|---|
+| ![The sign board and the demand board](docs/screenshots/02-sign-board-and-demand.jpg) | **What you charge, and what the town wants.** The sign board shows what each good costs you beside what you are asking. The board below it is the week's demand: the town has asked after 254 work shirts and this shop has not sold one, because it never learned to make them. |
+| ![The town map](docs/screenshots/03-town.jpg) | **The town.** Six places to spend money and an hour's walk to each. The shops are generated per game, boards and blurbs included, and their prices do not move however you ask. |
+| ![The progress chart](docs/screenshots/04-progress-chart.jpg) | **Whether you are going to make it.** One chart, one question: what the shop is worth against the pace it has to keep. The series colours were computed rather than chosen — green and red are indistinguishable under deuteranopia. |
+
+`npx tsx harness/demo-save.ts` writes a save nine days into a game, which is
+how these were taken.
 
 ## Licence
 

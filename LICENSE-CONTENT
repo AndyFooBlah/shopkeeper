@@ -28,10 +28,12 @@ point, so please keep it with the figure if you reuse the data.
 
 THERE ARE NO BUNDLED THIRD-PARTY ASSETS
 
-The game ships no image, audio or font files at all. Every sound is synthesised
-in the browser from a few lines of code and the visual style is CSS, so nothing
-in this repository came with a licence of its own and nothing is excluded from
-the grants above.
+The game itself ships no image, audio or font files at all. Every sound is
+synthesised in the browser from a few lines of code and the visual style is
+CSS, so nothing in this repository came with a licence of its own and nothing
+is excluded from the grants above. The screenshots in docs/screenshots/ are
+pictures of this project's own work and are covered by the grant above like
+the rest of the content.
 
 It does LOAD three webfonts from Google Fonts at run time — IM Fell English,
 Special Elite and Bitter — which are not ours and keep their own licences (see
