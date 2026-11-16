@@ -1,0 +1,41 @@
+Original content in this repository — the written dialogue and customer lines,
+the design, methodology and price-research documents, and the item pool and
+name pools authored for Shopkeeper — is licensed under the Creative Commons
+Attribution 4.0 International licence (CC BY 4.0).
+
+    Copyright 2026 Andrew Brook
+
+You are free to share and adapt this material for any purpose, including
+commercially, provided you give appropriate credit.
+
+Full licence text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+This licence covers CONTENT only. Source code is licensed separately under the
+Apache License 2.0 — see LICENSE.
+
+
+A NOTE ON THE PRICE RESEARCH
+
+docs/price-research.md and docs/methodology.md cite period documents —
+newspaper market columns, mail-order catalogues, wholesale series — that are
+themselves in the public domain in the United States by age. The citations,
+the figures and the reasoning about them are this project's own work and are
+covered by the grant above. The underlying documents are nobody's to license.
+
+Where a figure is quoted from a named source, the citation is part of the
+point, so please keep it with the figure if you reuse the data.
+
+
+THERE ARE NO BUNDLED THIRD-PARTY ASSETS
+
+The game ships no image, audio or font files at all. Every sound is synthesised
+in the browser from a few lines of code and the visual style is CSS, so nothing
+in this repository came with a licence of its own and nothing is excluded from
+the grants above.
+
+It does LOAD three webfonts from Google Fonts at run time — IM Fell English,
+Special Elite and Bitter — which are not ours and keep their own licences (see
+fonts.google.com). They are a third-party request on every page load, which
+also means the player's browser contacts Google. If you are self-hosting and
+would rather it did not, download the three families, drop them in public/ and
+replace the <link> tags in index.html with @font-face rules.

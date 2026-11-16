@@ -17,6 +17,14 @@ import type { ConverseRequest, ConverseResponse, Proposal } from '../src/ai/cont
 const MODEL = process.env.SHOPKEEPER_MODEL ?? 'gemini-3.8-flash'
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 
+/** Pinned on every call that generates prose a child will read. */
+const HARM_CATEGORIES = [
+  'HARM_CATEGORY_HARASSMENT',
+  'HARM_CATEGORY_HATE_SPEECH',
+  'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+  'HARM_CATEGORY_DANGEROUS_CONTENT',
+] as const
+
 export class MissingKeyError extends Error {}
 
 const RESPONSE_SCHEMA = {
@@ -87,12 +95,10 @@ export async function converse(
         responseMimeType: 'application/json',
         responseSchema: RESPONSE_SCHEMA,
       },
-      safetySettings: [
-        'HARM_CATEGORY_HARASSMENT',
-        'HARM_CATEGORY_HATE_SPEECH',
-        'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-        'HARM_CATEGORY_DANGEROUS_CONTENT',
-      ].map((category) => ({ category, threshold: 'BLOCK_MEDIUM_AND_ABOVE' })),
+      safetySettings: HARM_CATEGORIES.map((category) => ({
+        category,
+        threshold: 'BLOCK_MEDIUM_AND_ABOVE',
+      })),
     }),
   })
 
@@ -201,6 +207,20 @@ export async function diary(req: DiaryRequest, signal?: AbortSignal): Promise<st
           required: ['text'],
         },
       },
+      /**
+       * The same bounds the counter conversation runs under.
+       *
+       * Both calls put generated prose in front of a child and there is no
+       * reason for them to disagree, but for a long time only converse() set
+       * these and the diary ran on whatever the API defaults happened to be.
+       * The diary is the safer of the two by construction -- it is handed
+       * facts the engine recorded and told to invent nothing -- which is an
+       * argument for the guard being cheap, not for leaving it off.
+       */
+      safetySettings: HARM_CATEGORIES.map((category) => ({
+        category,
+        threshold: 'BLOCK_MEDIUM_AND_ABOVE',
+      })),
     }),
   })
 
