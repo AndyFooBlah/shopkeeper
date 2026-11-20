@@ -90,6 +90,6 @@ createServer(async (req, res) => {
   }
 }).listen(PORT, () => {
   console.log(`shopkeeper listening on ${PORT}`)
-  console.log(`conversation layer: ${process.env.GEMINI_API_KEY ? 'configured' : 'NOT configured (scripted fallback only)'}`)
+  console.log(`conversation layer: ${process.env.ANTHROPIC_API_KEY ? 'configured' : 'NOT configured (scripted fallback only)'}`)
   console.log(`playtest gate: ${process.env.PLAYTEST_PASSWORD ? 'on' : 'OPEN (no password set)'}`)
 })

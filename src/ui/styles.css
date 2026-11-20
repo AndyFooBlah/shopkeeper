@@ -305,6 +305,18 @@ input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
 .order-missed { color: var(--red); }
 .order-fulfilled { color: var(--green); }
 
+.ai-notice {
+  font-family: var(--type);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+  border-left: 2px solid var(--rule);
+  padding-left: 0.6rem;
+  margin: 0.4rem 0 0.7rem;
+}
+.ai-notice a { color: var(--ink-faint); }
+.ai-notice-title { max-width: 46ch; margin-top: 1rem; }
+
 .demand { border-color: var(--blue); }
 .demand-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .demand-head h2 { flex: 1; }

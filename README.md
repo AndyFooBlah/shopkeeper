@@ -11,6 +11,7 @@ who gave it to you that you can run it.
 | [`docs/design.md`](docs/design.md) | The design: what the game is, what it teaches, every decision and why |
 | [`docs/methodology.md`](docs/methodology.md) | **How to price a period and build a tech tree from it** — the method, the traps, and the checklist for porting to a new setting |
 | [`docs/price-research.md`](docs/price-research.md) | The working: every figure, its source, and the null results |
+| [`docs/child-safety.md`](docs/child-safety.md) | **For parents and teachers**: what the AI does, what is sent, what is not kept, and each of the provider's requirements for products serving minors |
 
 ## Running it
 
@@ -29,12 +30,12 @@ model" is a tested property rather than a hope.
 
 ### The conversation layer is optional
 
-With a Gemini key, the customers at the counter are played by a model instead
-of a script: they haggle, ask after your family, agree to collect something on
-Thursday. It is the best part of the game and it is not the game.
+With an Anthropic API key, the customers at the counter are played by a model
+instead of a script: they haggle, ask after your family, agree to collect
+something on Thursday. It is the best part of the game and it is not the game.
 
 ```bash
-cp .env.example .env   # then put a key in it
+cp .env.example .env   # then put ANTHROPIC_API_KEY in it
 ```
 
 **The key is read only by the Node process that serves `/api/*` and must never
@@ -51,38 +52,39 @@ the internet with a key behind it is another, and there are three things worth
 knowing first. None of them is a reason not to; all of them are easier to deal
 with before than after.
 
-**1. A model provider's terms may not permit this at all.** This is a game for
-children, and that is not incidental — it is the first line of this README.
-Google's Gemini API Additional Terms ("Age Requirements") and the Google Cloud
-Service Specific Terms §20(d) both bar use of their generative AI in a service
-"directed towards or is likely to be accessed by individuals under the age of
-18". Read as written there is no exception, no approval route and no parental
-consent path, and limiting access to people you know does not change what the
-service is directed towards. Anthropic's Usage Policy, by contrast, permits
-products serving minors subject to additional guidelines — safeguards, a
-child-safety system prompt, a public COPPA statement, AI disclosure. Check your
-provider's current terms yourself; they change, and this paragraph is a pointer,
-not advice. **If you would rather not think about any of it, run the game with
-no key.** It is designed to be whole that way.
+**1. Your model provider's terms have to permit a children's product.** This
+is a game for children, and that is not incidental — it is the first line of
+this README. **It runs on Anthropic's Claude for that reason**, and not by
+accident: Google's Gemini API Additional Terms ("Age Requirements") and the
+Google Cloud Service Specific Terms §20(d) bar use of their generative AI in a
+service "directed towards or is likely to be accessed by individuals under the
+age of 18", with no exception, no approval route and no parental consent path
+— and limiting access to people you know does not change what the service is
+directed towards. This game was on Gemini until November 2026 and was moved for
+exactly that reason. Anthropic's Usage Policy permits products serving minors
+subject to additional guidelines; [`docs/child-safety.md`](docs/child-safety.md)
+records how each one is met, including the two that are deliberately not.
+**If you swap the provider, check its age terms first.** If you would rather
+not think about any of it, run the game with no key; it is designed to be whole
+that way.
 
-**2. It costs money, and the ceiling is higher than the floor.** Measured
-against the live API in October 2026: a counter exchange is about 975 tokens
-and a diary entry about 405, which comes to roughly **$0.25 per player-month
-and $0.70 for a complete three-month game**. That is nothing. The exposure is
-not the typical player but the atypical one: the rate limiter in
-`server/handler.ts` is a global counter in process memory, so it is per
-instance, not per user, and an autoscaling host multiplies it. Saturated, that
-is tens of dollars an hour. **Put a hard quota on the key and a budget alert on
-the project before you expose it**, and consider a per-user limit rather than
-the global one.
+**2. It costs money, and the ceiling is higher than the floor.** A counter
+exchange is about 975 tokens and a diary entry about 405 — measured on the
+previous provider in October 2026, so expect the tokenizer to shift them a
+little. At Claude Haiku 5.5's rates that is roughly **$0.03 per player-month
+and under a dime for a complete three-month game**. The exposure is not the
+typical player but the atypical one: the rate limiter in `server/handler.ts`
+is a global counter in process memory, so it is per instance, not per user, and
+an autoscaling host multiplies it. **Put a hard spend cap on the key before you
+expose it**, and consider a per-user limit rather than the global one.
 
 **3. Whatever a child types at the counter goes to the model provider.** Not to
 this project — the server keeps nothing, logs no player input, and all game
 state lives in the player's own browser — but the words themselves leave the
-machine. On Google's free tier, input is marked as used to improve their
-products; on the paid tier it is not. If you run this for children, use the
-paid tier, and tell their parents what it does. The three webfonts in
-`index.html` are also a request to Google on every page load; see
+machine, and your deployment is the data controller for that. Tell their
+parents what it does; [`docs/child-safety.md`](docs/child-safety.md) is written
+to be handed to a parent and says exactly what is sent and what is not. The
+three webfonts in `index.html` are a request to Google on every page load; see
 `LICENSE-CONTENT` for how to self-host them if you would rather not.
 
 ## Deploying
@@ -95,7 +97,7 @@ never baked into the image.
 
 ```bash
 npm run serve            # the production server locally
-npm run deploy:cloudrun  # needs the key in Secret Manager as `gemini-key`
+npm run deploy:cloudrun  # needs the key in Secret Manager as `anthropic-key`
 ```
 
 ### The author's playtest deployment

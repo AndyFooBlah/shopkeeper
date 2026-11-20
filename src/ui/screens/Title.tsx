@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AiNotice } from '../components/AiNotice'
 import type { Difficulty } from '../../sim/types'
 import { summarise, type SaveFile } from '../../sim/save'
 import { formatDate } from '../../sim/calendar'
@@ -55,6 +56,7 @@ export function Title({
           <p className="hint resume-warning">
             Starting a new shop closes the old one for good.
           </p>
+          <AiNotice where="title" />
         </div>
       </div>
     )
@@ -108,6 +110,7 @@ export function Title({
           <button type="submit" className="btn btn-primary" disabled={!trimmed}>
             Open the letter
           </button>
+          <AiNotice where="title" />
         </form>
       </div>
     </div>

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { handle } from '../handler'
-import { normalise } from '../gemini'
+import { normalise } from '../claude'
 
 /**
  * The API key must never reach anything that ships to a browser.
@@ -29,7 +29,7 @@ describe('the key never ships', () => {
   beforeAll(() => {
     execFileSync('npx', ['vite', 'build'], {
       cwd: root,
-      env: { ...process.env, GEMINI_API_KEY: CANARY },
+      env: { ...process.env, ANTHROPIC_API_KEY: CANARY },
       stdio: 'pipe',
     })
     files = walk(join(root, 'dist'))
@@ -51,7 +51,7 @@ describe('the key never ships', () => {
     for (const file of files) {
       if (file.endsWith('.map')) continue
       const text = readFileSync(file, 'utf8')
-      expect(text.includes('GEMINI_API_KEY'), `${file} names the key variable`).toBe(false)
+      expect(text.includes('ANTHROPIC_API_KEY'), `${file} names the key variable`).toBe(false)
     }
   })
 
@@ -60,6 +60,9 @@ describe('the key never ships', () => {
     for (const file of files) {
       if (file.endsWith('.map')) continue
       const text = readFileSync(file, 'utf8')
+      expect(text.includes('api.anthropic.com'), file).toBe(false)
+      expect(text.includes('x-api-key'), file).toBe(false)
+      // The provider changed in Nov 2026; the old one must not come back either.
       expect(text.includes('generativelanguage.googleapis.com'), file).toBe(false)
       expect(text.includes('x-goog-api-key'), file).toBe(false)
     }
@@ -70,7 +73,7 @@ describe('the proxy is not a hole', () => {
   it('reports only whether a key exists, never the key', async () => {
     const res = await handle({ method: 'GET', url: '/api/health', body: undefined })
     expect(res.status).toBe(200)
-    expect(JSON.stringify(res.body)).not.toContain(process.env.GEMINI_API_KEY ?? CANARY)
+    expect(JSON.stringify(res.body)).not.toContain(process.env.ANTHROPIC_API_KEY ?? CANARY)
   })
 
   it('refuses anything but POST on the conversation route', async () => {

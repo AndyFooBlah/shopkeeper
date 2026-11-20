@@ -27,7 +27,7 @@ jobs:
       - uses: ./.github/actions/deps-toolchain
       - run: npm ci
       - run: npm run typecheck
-      # Unit, integration, calibration and secret-leak tests. No GEMINI_API_KEY
+      # Unit, integration, calibration and secret-leak tests. No ANTHROPIC_API_KEY
       # here on purpose: the tests use a canary key and never call the model.
       - run: npm test
       - run: npm run build

@@ -69,7 +69,7 @@ jobs:
         run: |
           gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION" --allow-unauthenticated \
             --set-env-vars PLAYTEST_USER=player \
-            --set-secrets GEMINI_API_KEY=gemini-key:latest,PLAYTEST_PASSWORD=playtest-password:latest
+            --set-secrets ANTHROPIC_API_KEY=anthropic-key:latest,PLAYTEST_PASSWORD=playtest-password:latest
           gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-latest
       - name: Verify the gate and that nothing served holds a key
         run: npm run verify:deploy

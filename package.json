@@ -13,9 +13,10 @@
     "calibrate": "tsx harness/calibrate.ts",
     "serve": "tsx server/index.ts",
     "verify:deploy": "scripts/verify-deploy.sh",
-    "deploy:cloudrun": "gcloud run deploy shopkeeper --source . --project shopkeeper-game --region us-west1 --allow-unauthenticated --set-env-vars PLAYTEST_USER=player --set-secrets GEMINI_API_KEY=gemini-key:latest,PLAYTEST_PASSWORD=playtest-password:latest && npm run verify:deploy"
+    "deploy:cloudrun": "gcloud run deploy shopkeeper --source . --project shopkeeper-game --region us-west1 --allow-unauthenticated --set-env-vars PLAYTEST_USER=player --set-secrets ANTHROPIC_API_KEY=anthropic-key:latest,PLAYTEST_PASSWORD=playtest-password:latest && npm run verify:deploy"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.11.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

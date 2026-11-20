@@ -1,4 +1,4 @@
-import { MissingKeyError, converse, diary } from './gemini'
+import { MissingKeyError, converse, diary } from './claude'
 import { MAX_PLAYER_CHARS, type ConverseRequest } from '../src/ai/contract'
 
 /**
@@ -39,7 +39,7 @@ export async function handle(req: MiniRequest): Promise<MiniResponse> {
 
   if (path === '/api/health') {
     // Reports only WHETHER a key is configured, never any part of it.
-    return { status: 200, body: { ok: true, model: Boolean(process.env.GEMINI_API_KEY) } }
+    return { status: 200, body: { ok: true, model: Boolean(process.env.ANTHROPIC_API_KEY?.trim()) } }
   }
 
   if (path === '/api/diary') {

@@ -7,6 +7,7 @@ import { formatDue } from '../../sim/calendar'
 import { takeTurn } from '../../ai/conversation'
 import type { Utterance } from '../../ai/contract'
 import { play } from '../sound'
+import { AiNotice } from './AiNotice'
 
 interface Exchange {
   /** Who it was with, kept so the transcript still reads after they leave. */
@@ -149,6 +150,7 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
     return (
       <section className="panel counter">
         <h2>At the counter</h2>
+        <AiNotice where="counter" />
         {exchange ? (
           <>
             <Transcript exchange={exchange} scroller={scroller} thinking={false} />
@@ -178,6 +180,7 @@ export function Counter({ engine, onChange }: { engine: Engine; onChange: () => 
   return (
     <section className="panel counter counter-busy">
       <h2>At the counter</h2>
+        <AiNotice where="counter" />
 
       {exchange && <Transcript exchange={exchange} scroller={scroller} thinking={thinking} />}
 
