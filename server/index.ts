@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { handle } from './handler'
-import { CHALLENGE_HEADERS, checkAuth } from './auth'
+import { CHALLENGE_HEADERS, checkAuth, isPublicPath } from './auth'
 
 /**
  * Production server: one Node process serving the static bundle and the API.
@@ -42,7 +42,9 @@ createServer(async (req, res) => {
   try {
     // The gate covers everything, static files included: a half-built
     // children's game should not be readable by anyone who finds the URL.
-    const auth = checkAuth(req.headers.authorization)
+    // The single exception is the child-safety statement, which is required
+    // to be public and is linked from the AI disclosure -- see auth.ts.
+    const auth = isPublicPath(req.url) ? { ok: true } : checkAuth(req.headers.authorization)
     if (!auth.ok) {
       res.writeHead(401, CHALLENGE_HEADERS)
       res.end('This shop is not open to the public yet.')

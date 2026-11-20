@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { checkAuth } from '../auth'
+import { checkAuth, isPublicPath } from '../auth'
 
 const basic = (u: string, p: string) => `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}`
 
@@ -48,5 +48,27 @@ describe('the playtest gate', () => {
     process.env.PLAYTEST_PASSWORD = 'two-bits'
     expect(checkAuth(basic('player', 'two-bits')).ok).toBe(true)
     expect(checkAuth(basic('someone', 'two-bits')).ok).toBe(false)
+  })
+})
+
+describe('the one public page', () => {
+  it('lets the child-safety statement out, and nothing else', () => {
+    expect(isPublicPath('/child-safety.md')).toBe(true)
+    expect(isPublicPath('/child-safety.md?from=title')).toBe(true)
+
+    for (const shut of [
+      '/',
+      '/index.html',
+      '/api/health',
+      '/api/converse',
+      '/assets/index-abc123.js',
+      '/child-safety.md/../index.html',
+      '/child-safety.mdx',
+      '/a/child-safety.md',
+      '',
+      undefined,
+    ]) {
+      expect(isPublicPath(shut), `${shut} should still be gated`).toBe(false)
+    }
   })
 })

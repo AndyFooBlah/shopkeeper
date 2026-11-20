@@ -31,6 +31,34 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(ab, bb)
 }
 
+/**
+ * The one path the gate does not cover.
+ *
+ * docs/child-safety.md says what the AI does, what is sent and what is never
+ * kept, and Anthropic's guidelines for products serving minors ask for that
+ * to be "clearly stated on the organization's website or similar
+ * public-facing documentation". Stated behind a shared password it is stated
+ * to nobody, and the title screen links to it as "what this means for your
+ * privacy" -- a parent who clicks that and gets a password prompt is worse
+ * off than if the link were not there.
+ *
+ * Owner's decision, 2026-11-20: "The shopkeeper privacy page can be public".
+ *
+ * Exactly one path, matched exactly. It is a static document with no
+ * secrets, no game state and no API surface, so letting it out leaks
+ * nothing; the game, /api/* and every asset stay shut. Widening this list is
+ * not a small change -- scripts/verify-deploy.sh asserts both halves, that
+ * this page answers without credentials and that the game still does not.
+ */
+const PUBLIC_PATHS: readonly string[] = ['/child-safety.md']
+
+export function isPublicPath(url: string | undefined): boolean {
+  // Query and fragment are not part of the match, and nothing else is either:
+  // no prefix matching, so /child-safety.md/../index.html cannot slip past.
+  const path = (url ?? '').split(/[?#]/)[0]
+  return PUBLIC_PATHS.includes(path ?? '')
+}
+
 export function checkAuth(header: string | undefined): AuthResult {
   const user = process.env.PLAYTEST_USER
   const pass = process.env.PLAYTEST_PASSWORD

@@ -20,6 +20,19 @@ code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 [ "$(code -u 'player:definitely-not-it' "$URL/")" = 401 ] || fail "a wrong password gets in"
 [ "$(code -X POST "$URL/api/turn")" = 401 ] || fail "the model endpoint answers without a password"
 
+# The child-safety statement is the ONE page outside the gate, because
+# Anthropic's guidelines for products serving minors ask for the compliance
+# statement to be public and the AI disclosure links to it. Both halves are
+# asserted: that it answers, and that nothing else does.
+[ "$(code "$URL/child-safety.md")" = 200 ] || fail "the child-safety statement is NOT public — the AI disclosure links to a password prompt"
+curl -s "$URL/child-safety.md" | grep -q 'Child safety and privacy' \
+  || fail "/child-safety.md answers without a password but is not the statement"
+for secret_ish in 'sk-ant' 'AIza' 'PLAYTEST_PASSWORD'; do
+  if curl -s "$URL/child-safety.md" | grep -q "$secret_ish"; then
+    fail "the public page contains '$secret_ish'"
+  fi
+done
+
 PW="$(gcloud secrets versions access latest --secret=playtest-password --project "$PROJECT")"
 [ "$(code -u "player:$PW" "$URL/")" = 200 ] || fail "the right password does not get in"
 
