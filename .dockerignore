@@ -5,4 +5,6 @@ dist
 .env.*
 harness/out
 docs/*
+# ...except the one the build itself reads. The AI disclosure links to it and
+# vite.config.ts emits it into dist/, so excluding it breaks `docker build`.
 !docs/child-safety.md

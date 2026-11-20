@@ -22,6 +22,13 @@ const TYPES: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  /**
+   * text/plain, so the browser SHOWS the child-safety statement rather than
+   * downloading it. It is linked from the AI disclosure as "what this means
+   * for your privacy"; a file that lands in a parent's Downloads folder has
+   * not been read by anyone.
+   */
+  '.md': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
