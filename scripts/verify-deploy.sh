@@ -16,7 +16,35 @@ fail() { echo "DEPLOY CHECK FAILED: $*" >&2; exit 1; }
 
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
-[ "$(code "$URL/")" = 401 ] || fail "the game answers without a password — it is open to the public"
+# Status and body from ONE request.
+#
+# Cloud Run shifts traffic between revisions over a few seconds, so two curls
+# to the same URL during a rollout can land on different revisions. Asking for
+# the status in one request and the body in another is a race, and it cost a
+# false failure (and an automatic rollback of a perfectly good deploy) on
+# 2026-11-20: the first call got 200 from the new revision and the second got
+# the old one's 401 page, which read as "it answers, but it is not the
+# statement".
+#
+# Sets REPLY_CODE and REPLY_BODY.
+fetch() {
+  local out; out="$(curl -s -w '\n%{http_code}' "$@")"
+  REPLY_CODE="${out##*$'\n'}"
+  REPLY_BODY="${out%$'\n'*}"
+}
+
+# Retry while the service is still settling onto the new revision.
+settle() {
+  local want="$1" url="$2" i
+  for i in 1 2 3 4 5 6 7 8; do
+    fetch "$url"
+    [ "$REPLY_CODE" = "$want" ] && return 0
+    sleep 5
+  done
+  return 1
+}
+
+settle 401 "$URL/" || fail "the game answers without a password (status $REPLY_CODE) — it is open to the public"
 [ "$(code -u 'player:definitely-not-it' "$URL/")" = 401 ] || fail "a wrong password gets in"
 [ "$(code -X POST "$URL/api/turn")" = 401 ] || fail "the model endpoint answers without a password"
 
@@ -24,11 +52,14 @@ code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 # Anthropic's guidelines for products serving minors ask for the compliance
 # statement to be public and the AI disclosure links to it. Both halves are
 # asserted: that it answers, and that nothing else does.
-[ "$(code "$URL/child-safety.md")" = 200 ] || fail "the child-safety statement is NOT public — the AI disclosure links to a password prompt"
-curl -s "$URL/child-safety.md" | grep -q 'Child safety and privacy' \
+settle 200 "$URL/child-safety.md" \
+  || fail "the child-safety statement is NOT public (last status $REPLY_CODE) — the AI disclosure links to a password prompt"
+# REPLY_BODY is from the same response as the 200 above, so these cannot
+# disagree with it about which revision answered.
+printf '%s' "$REPLY_BODY" | grep -q 'Child safety and privacy' \
   || fail "/child-safety.md answers without a password but is not the statement"
 for secret_ish in 'sk-ant' 'AIza' 'PLAYTEST_PASSWORD'; do
-  if curl -s "$URL/child-safety.md" | grep -q "$secret_ish"; then
+  if printf '%s' "$REPLY_BODY" | grep -q "$secret_ish"; then
     fail "the public page contains '$secret_ish'"
   fi
 done
@@ -45,4 +76,4 @@ for asset in $(printf '%s' "$HTML" | grep -o '/assets/[A-Za-z0-9._-]*' | sort -u
   fi
 done
 
-echo "deploy check: shut to the public, password works, no keys in anything served"
+echo "deploy check: shut to the public except the child-safety statement, password works, no keys in anything served"
