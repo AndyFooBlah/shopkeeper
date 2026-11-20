@@ -87,11 +87,38 @@ describe('when the model declines', () => {
         }
       },
     }))
-    process.env.ANTHROPIC_API_KEY = 'test-key-not-real'
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-test-not-a-real-key-' + 'x'.repeat(60)
     const { converse } = await import('../claude')
     const out = await converse(req)
     expect(out.proposal.intent).toBe('decline')
     expect(out.source).toBe('fallback')
     expect(out.say.length).toBeGreaterThan(0)
+  })
+})
+
+describe('a placeholder is not a key', () => {
+  const saved = process.env.ANTHROPIC_API_KEY
+  afterEach(() => {
+    if (saved === undefined) delete process.env.ANTHROPIC_API_KEY
+    else process.env.ANTHROPIC_API_KEY = saved
+  })
+
+  it('reads as no key at all, rather than 401ing on every exchange', async () => {
+    // This happened: `sk-ant-REPLACE-ME` went into Secret Manager verbatim
+    // from a copied command. Nothing could tell it from a key, so the shop
+    // would have made a doomed round trip per customer while /api/health
+    // reported a model was configured.
+    vi.resetModules()
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-REPLACE-ME'
+    const { converse, hasKey, MissingKeyError } = await import('../claude')
+    expect(hasKey()).toBe(false)
+    await expect(converse(req)).rejects.toBeInstanceOf(MissingKeyError)
+  })
+
+  it('still accepts something key-shaped', async () => {
+    vi.resetModules()
+    process.env.ANTHROPIC_API_KEY = 'sk-ant-' + 'x'.repeat(95)
+    const { hasKey } = await import('../claude')
+    expect(hasKey()).toBe(true)
   })
 })

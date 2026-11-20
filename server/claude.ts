@@ -57,6 +57,15 @@ const EFFORT = 'low' as const
 
 export class MissingKeyError extends Error {}
 
+/** Shorter than this and it is a placeholder, not a key. See `client()`. */
+export const MIN_KEY_CHARS = 30
+
+/** Whether a usable key is configured. The health endpoint reports this. */
+export function hasKey(): boolean {
+  const k = process.env.ANTHROPIC_API_KEY?.trim()
+  return Boolean(k && k.length >= MIN_KEY_CHARS)
+}
+
 /** Shape only. `normalise` below is what actually enforces the contract. */
 const RESPONSE_SCHEMA = {
   type: 'object',
@@ -85,17 +94,26 @@ const RESPONSE_SCHEMA = {
 
 function client(): Anthropic {
   /**
-   * Blank counts as absent.
+   * Blank, or too short to be a key, counts as absent.
    *
    * A Secret Manager entry holding a placeholder, or an env var set to the
    * empty string by a deploy that meant well, used to sail past a plain
    * falsy check and produce a 401 on every call -- which the handler turns
-   * into the scripted fallback, correctly, but silently and at the cost of a
-   * round trip each time. "No key configured" is the truthful reading, and
-   * it is what /api/health then reports.
+   * into the scripted fallback, correctly, but silently, at the cost of a
+   * round trip each time, and with /api/health cheerfully reporting that a
+   * model is configured. "No key configured" is the truthful reading.
+   *
+   * The length floor is here because the blank check alone was not enough:
+   * on 2026-11-20 a placeholder string went into the secret verbatim, and
+   * nothing in the system could tell it from a key. Real keys are about a
+   * hundred characters; nothing near MIN_KEY_CHARS can be one. This is a
+   * guard against a typo, not against an attacker, and a wrong-but-plausible
+   * key still fails the only way it can -- at the API.
    */
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim()
-  if (!apiKey) throw new MissingKeyError('ANTHROPIC_API_KEY is not set')
+  if (!apiKey || apiKey.length < MIN_KEY_CHARS) {
+    throw new MissingKeyError('ANTHROPIC_API_KEY is not set to a usable key')
+  }
   return new Anthropic({ apiKey })
 }
 
