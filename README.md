@@ -68,15 +68,19 @@ records how each one is met, including the two that are deliberately not.
 not think about any of it, run the game with no key; it is designed to be whole
 that way.
 
-**2. It costs money, and the ceiling is higher than the floor.** A counter
-exchange is about 975 tokens and a diary entry about 405 — measured on the
-previous provider in October 2026, so expect the tokenizer to shift them a
-little. At Claude Haiku 5.5's rates that is roughly **$0.03 per player-month
-and under a dime for a complete three-month game**. The exposure is not the
-typical player but the atypical one: the rate limiter in `server/handler.ts`
-is a global counter in process memory, so it is per instance, not per user, and
-an autoscaling host multiplies it. **Put a hard spend cap on the key before you
-expose it**, and consider a per-user limit rather than the global one.
+**2. It costs money, and the ceiling is higher than the floor.** Measured on
+the live API in November 2026: a counter exchange is about **2,115 tokens in
+and 78 out**, a diary entry **937 and 85**. At Claude Haiku 5.5's rates that
+is roughly **$0.06 per player-month and about 18 cents for a complete
+three-month game**. The input dominates by a factor of twenty-five, because
+the persona and the child-safety rules are re-sent on every turn and grow with
+the conversation; prompt caching is the lever if that ever matters, and at
+these numbers it does not. The exposure is not the typical player but the
+atypical one: the rate limiter in `server/handler.ts` is a global counter in
+process memory, so it is per instance, not per user, and an autoscaling host
+multiplies it — saturated across three instances that is about $5/hour.
+**Put a hard spend cap on the key before you expose it**, and consider a
+per-user limit rather than the global one.
 
 **3. Whatever a child types at the counter goes to the model provider.** Not to
 this project — the server keeps nothing, logs no player input, and all game
