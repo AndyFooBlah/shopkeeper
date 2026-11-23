@@ -162,8 +162,10 @@ direct trade against that suggestion and is made knowingly: a log of what
 children type is a thing worth having only if it is worth protecting, and the
 safer position for a hobby project with no operations team is not to hold it.
 
-What exists instead: server-side error logging without input text, and a
-refusal path that is visible in the game rather than silent.
+What exists instead: server-side error logging without input text; a count of
+how many tokens each model call used, with nothing about what was in them, so
+the running cost is a measured number and a sudden change in it is visible;
+and a refusal path that is visible in the game rather than silent.
 
 A deployment at any real scale should revisit this. The reporting route for a
 problematic model output is Anthropic's own (`usersafety@anthropic.com`); the

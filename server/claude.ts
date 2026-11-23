@@ -117,6 +117,29 @@ function client(): Anthropic {
   return new Anthropic({ apiKey })
 }
 
+/**
+ * Token counts, never content.
+ *
+ * What a child types is not logged and must not be -- docs/child-safety.md
+ * says so publicly and it stays true: this records how many tokens a call
+ * used and nothing about what was in them. It exists so the cost of the
+ * conversation layer is a measured number rather than an estimate, and so a
+ * sudden change in it is visible in the Cloud Run logs.
+ */
+function recordUsage(call: 'converse' | 'diary', message: Anthropic.Message): void {
+  // Logging must never be able to break a sale. If the shape ever changes,
+  // the count goes missing and the customer is still served.
+  try {
+    const u = message.usage
+    console.log(
+      `[usage] ${call} model=${message.model ?? '?'} in=${u?.input_tokens ?? '?'}` +
+        ` out=${u?.output_tokens ?? '?'} stop=${message.stop_reason ?? '?'}`,
+    )
+  } catch {
+    /* nothing to be done */
+  }
+}
+
 /** The single text block of a response, or '' if the model returned none. */
 function onlyText(message: Anthropic.Message): string {
   for (const block of message.content) if (block.type === 'text') return block.text
@@ -153,6 +176,8 @@ export async function converse(
     },
     { signal: signal ?? null },
   )
+
+  recordUsage('converse', message)
 
   if (refused(message)) {
     return {
@@ -267,6 +292,7 @@ export async function diary(req: DiaryRequest, signal?: AbortSignal): Promise<st
    * which is always truthful and is a perfectly good diary entry. The diary
    * must never hold up the close of a day.
    */
+  recordUsage('diary', message)
   if (refused(message)) throw new Error('claude declined the diary entry')
 
   const text = onlyText(message)

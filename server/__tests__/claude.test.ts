@@ -83,7 +83,9 @@ describe('when the model declines', () => {
     vi.doMock('@anthropic-ai/sdk', () => ({
       default: class {
         messages = {
-          create: async () => ({ stop_reason: 'refusal', content: [], stop_details: { type: 'refusal', category: null } }),
+          create: async () => ({ stop_reason: 'refusal', content: [], model: 'claude-haiku-5-5',
+            usage: { input_tokens: 900, output_tokens: 0 },
+            stop_details: { type: 'refusal', category: null } }),
         }
       },
     }))
