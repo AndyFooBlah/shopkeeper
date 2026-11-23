@@ -1,13 +1,13 @@
 # One process serves the static bundle and the API proxy.
 # The API key is supplied at run time and is never baked into the image.
-FROM node:25-slim AS build
+FROM node:26-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:25-slim
+FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package*.json ./
