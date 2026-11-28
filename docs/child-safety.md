@@ -204,4 +204,11 @@ about AI. Worth doing; not done.
 If a customer in this game ever says something it should not, that is worth
 knowing about. Open an issue on the repository with what was typed and what
 came back, or, if it is the kind of thing that should not be in a public
-issue, contact the repository owner directly.
+issue, email **andybrook@gmail.com** with `shopkeeper` in the subject line.
+
+Anthropic also want to know directly when one of their models produces
+something it should not, at `usersafety@anthropic.com`, and theirs is the
+faster of the two routes. [`SECURITY.md`](../SECURITY.md) has both, along with
+the reporting route for child sexual abuse material — which this game has no
+surface for, having no user-to-user contact, no uploads and no image
+generation, but which belongs on the page regardless.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { apiPlugin } from './server/vite-plugin'
+import { apiPlugin } from './server/vite-plugin.ts'
 
 /**
  * Serve docs/child-safety.md at /child-safety.md.

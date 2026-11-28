@@ -1,4 +1,4 @@
-import { MissingKeyError, converse, diary, hasKey } from './claude'
+import { MissingKeyError, converse, diary, hasKey } from './claude.ts'
 import {
   MAX_FACTS_CHARS,
   MAX_HISTORY,
@@ -9,7 +9,7 @@ import {
   type CustomerBrief,
   type ShopBrief,
   type Utterance,
-} from '../src/ai/contract'
+} from '../src/ai/contract.ts'
 
 /**
  * A framework-free request handler, so the same code can sit behind the Vite

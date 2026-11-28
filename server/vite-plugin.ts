@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite'
-import { handle } from './handler'
+import { handle } from './handler.ts'
 
 /**
  * Mounts the API on the Vite dev server so `npm run dev` just works, with the

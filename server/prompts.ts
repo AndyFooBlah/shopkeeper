@@ -1,4 +1,4 @@
-import type { ConverseRequest } from '../src/ai/contract'
+import type { ConverseRequest } from '../src/ai/contract.ts'
 
 /**
  * The customer's instructions.

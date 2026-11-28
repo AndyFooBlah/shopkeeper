@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { diarySystemPrompt, diaryUserPrompt, systemPrompt, userPrompt, type DiaryRequest } from './prompts'
-import type { ConverseRequest, ConverseResponse, Proposal } from '../src/ai/contract'
+import { diarySystemPrompt, diaryUserPrompt, systemPrompt, userPrompt, type DiaryRequest } from './prompts.ts'
+import type { ConverseRequest, ConverseResponse, Proposal } from '../src/ai/contract.ts'
 
 /**
  * Claude client. Runs ONLY on the server.

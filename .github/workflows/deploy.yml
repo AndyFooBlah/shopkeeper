@@ -25,7 +25,6 @@ env:
   PROJECT: shopkeeper-game
   REGION: us-west1
   SERVICE: shopkeeper
-  URL: https://shopkeeper-930198607900.us-west1.run.app
   WIF_PROVIDER: projects/930198607900/locations/global/workloadIdentityPools/github/providers/shopkeeper-repo
   DEPLOY_SA: github-deploy@shopkeeper-game.iam.gserviceaccount.com
 
@@ -50,6 +49,11 @@ jobs:
       id-token: write
     outputs:
       prev_revision: ${{ steps.prev.outputs.revision }}
+      # Asked for rather than written down: this is a public repository and
+      # that URL is a billed endpoint behind a shared password. Reading it
+      # needs IAM on the project, which this job has and the smoke job does
+      # not, so it is passed along.
+      url: ${{ steps.prev.outputs.url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
@@ -61,10 +65,12 @@ jobs:
         id: prev
         run: |
           set -euo pipefail
-          rev=$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
-            --format='value(status.traffic[0].revisionName)')
+          read -r rev url < <(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
+            --format='value[separator=" "](status.traffic[0].revisionName, status.url)')
           [ -n "$rev" ] || { echo "::error::could not read the live revision"; exit 1; }
+          [ -n "$url" ] || { echo "::error::could not read the service URL"; exit 1; }
           echo "revision=$rev" >> "$GITHUB_OUTPUT"; echo "live before deploy: $rev"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Deploy (same command as npm run deploy:cloudrun)
         run: |
           gcloud run deploy "$SERVICE" --source . --project "$PROJECT" --region "$REGION" --allow-unauthenticated \
@@ -92,7 +98,7 @@ jobs:
       # The game is gated: the public must get 401 and no UI.
       - uses: AndyFooBlah/uptime/smoke@main
         with:
-          url: ${{ env.URL }}/
+          url: ${{ needs.deploy.outputs.url }}/
           ui-text: ""
           status: "401"
 

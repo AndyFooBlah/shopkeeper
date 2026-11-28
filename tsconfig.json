@@ -15,6 +15,12 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true,
+    // Vite is moving to loading vite.config.ts with Node's own TypeScript
+    // support, which resolves exactly what is written and so needs the
+    // extension. The config and the files it pulls in therefore import with
+    // `.ts`; nothing else in the project has to, because the bundler resolves
+    // those. Nothing is emitted from here, so the extensions cost nothing.
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },

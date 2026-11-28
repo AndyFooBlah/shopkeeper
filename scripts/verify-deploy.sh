@@ -10,8 +10,23 @@
 # only way to notice was to ask.
 set -euo pipefail
 
-URL="${SHOPKEEPER_URL:-https://shopkeeper-930198607900.us-west1.run.app}"
 PROJECT="${SHOPKEEPER_PROJECT:-shopkeeper-game}"
+REGION="${SHOPKEEPER_REGION:-us-west1}"
+SERVICE="${SHOPKEEPER_SERVICE:-shopkeeper}"
+
+# The service URL is asked for rather than written down.
+#
+# This is a public repository and that URL is a billed endpoint behind a
+# shared password; the README says it is deliberately not printed, and a
+# default here would have made that untrue. Reading it needs IAM on the
+# project, which is the same thing the script already needs to fetch the
+# password below. Override with SHOPKEEPER_URL to check somewhere else.
+URL="${SHOPKEEPER_URL:-}"
+if [ -z "$URL" ]; then
+  URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
+    --format='value(status.url)')"
+  [ -n "$URL" ] || { echo "DEPLOY CHECK FAILED: could not read the service URL" >&2; exit 1; }
+fi
 fail() { echo "DEPLOY CHECK FAILED: $*" >&2; exit 1; }
 
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }

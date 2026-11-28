@@ -12,6 +12,7 @@ who gave it to you that you can run it.
 | [`docs/methodology.md`](docs/methodology.md) | **How to price a period and build a tech tree from it** — the method, the traps, and the checklist for porting to a new setting |
 | [`docs/price-research.md`](docs/price-research.md) | The working: every figure, its source, and the null results |
 | [`docs/child-safety.md`](docs/child-safety.md) | **For parents and teachers**: what the AI does, what is sent, what is not kept, and each of the provider's requirements for products serving minors |
+| [`SECURITY.md`](SECURITY.md) | How to report something, what is worth reporting, and what is already known and why |
 
 ## Running it
 
@@ -107,21 +108,23 @@ npm run deploy:cloudrun  # needs the key in Secret Manager as `anthropic-key`
 ### The author's playtest deployment
 
 There is a private instance on Cloud Run behind a shared-password gate, for
-friends and family. Everything is covered, static files included. The URL is
-deliberately not printed here — it is a billed endpoint, and a public README is
-a poor place to advertise one.
+friends and family. The URL is deliberately not printed — not here and not
+anywhere else in this repository, because it is a billed endpoint and a public
+repository is a poor place to advertise one. `scripts/verify-deploy.sh` asks
+Cloud Run for the URL rather than carrying a copy of it. Both the password and
+the Anthropic key live in Secret Manager and are injected at run time; neither
+is in the image or the repository.
 
-```bash
-gcloud run services describe shopkeeper --region us-west1 --project shopkeeper-game --format='value(status.url)'
-gcloud secrets versions access latest --secret playtest-password --project shopkeeper-game
-```
+The gate covers everything the service serves, with exactly one exception:
+`/child-safety.md` answers without a password, because Anthropic's guidelines
+ask for the compliance statement to be public and the game's own AI notice
+links to it. A privacy page stated from behind a password is stated to nobody.
 
-The username is `player`. Both the password and the Anthropic key live in
-Secret Manager and are injected at run time; neither is in the image or the
-repo.
 `npm run deploy:cloudrun` finishes by running `scripts/verify-deploy.sh`, which
-asserts the gate rather than assuming it — a deploy once took the lock off the
-door for five minutes and reported success while doing it.
+asserts both halves of that rather than assuming them — the game still shut,
+the statement still answering, and no key in anything served. A deploy once
+took the lock off the door for five minutes and reported success while doing
+it, which is why the check exists.
 
 **This is not a public launch and the gate is not a substitute for one.** The
 design treats content curation as the real blocker: 1880s California runs
