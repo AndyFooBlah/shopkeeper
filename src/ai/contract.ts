@@ -66,3 +66,22 @@ export interface ConverseResponse {
 }
 
 export const MAX_PLAYER_CHARS = 300
+
+/**
+ * Every other string that reaches a prompt is bounded too.
+ *
+ * `playerSaid` was capped from the start and nothing else was, which left the
+ * briefs and the remembered dialogue open: a modified client could put a
+ * paragraph in `customer.name`, or twelve long turns in `history`, and
+ * multiply the input tokens of one request without making more requests. The
+ * rate limiter counts calls, not size, so it does not see that. These bound
+ * the cost of a call the way the limiter bounds the number of them.
+ */
+/** One remembered line. Longer than any the model will produce at 400 tokens. */
+export const MAX_UTTERANCE_CHARS = 600
+/** A name, a town, a goods label. "Mrs Abernathy", "Sunday dress". */
+export const MAX_NAME_CHARS = 80
+/** Turns of dialogue carried into the prompt. */
+export const MAX_HISTORY = 12
+/** The diary's account of the day, which the engine writes, not the player. */
+export const MAX_FACTS_CHARS = 2000

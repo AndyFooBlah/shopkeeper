@@ -11,7 +11,7 @@ because the requirement is that compliance "should be clearly stated on the
 organization's website or similar public-facing documentation", and a file in
 a public repository is where this project's documentation lives.
 
-**Last reviewed: 2026-11-19.**
+**Last reviewed: 2026-11-28.**
 
 ---
 
@@ -27,6 +27,9 @@ a public repository is where this project's documentation lives.
   asks for nothing it would need one for.
 - **The game is complete without the AI at all.** Run it with no API key and
   every part of it still works; the customers fall back to written lines.
+- **Three typefaces are loaded from Google Fonts**, which is the only other
+  thing the page fetches from anyone. See below; it is a font file, and
+  nothing about the player goes with the request.
 
 ---
 
@@ -53,6 +56,20 @@ beyond what any web page sees.
 
 The server keeps no record of any of it. It logs error messages only — never
 the text of a conversation — and it has no database.
+
+## The one other thing the browser contacts
+
+The page loads three typefaces — IM Fell English, Special Elite and Bitter —
+from Google Fonts, which means the child's browser makes a request to Google
+on every page load, and Google sees the IP address that any web request
+carries. Nothing about the game, the player or the conversation goes with it;
+it is a request for a font file.
+
+It is listed here because this document is only worth anything if it is
+complete. Nothing else on the page is fetched from anywhere: no analytics, no
+tag manager, no embedded video, no fonts beyond those three. Anyone hosting
+this who would rather the browser contacted nobody can self-host the three
+families in a few minutes — `LICENSE-CONTENT` says how.
 
 ## Where the game's own data lives
 

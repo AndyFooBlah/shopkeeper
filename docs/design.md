@@ -1,6 +1,6 @@
 # Shopkeeper — Game Design Document
 
-**Status:** Draft 5 — prices sourced; 6.1, 6.4a, 7, 8.3, 12 revised by calibration; 6.4b and 14.4 added after the Easy-mode calibration failure
+**Status:** Draft 5 — prices sourced; 6.1, 6.4a, 7, 8.3, 12 revised by calibration; 8.1b and 14.4 added after the Easy-mode calibration failure
 **Date:** 2026-09-20
 **Name:** Shopkeeper — setting-neutral by design; the first setting is 1880s California
 
@@ -351,7 +351,7 @@ Reputation is never shown as a number. It surfaces in greeting warmth, customer 
 
 > Without this, gouging is simply the better strategy, and calibration proved it: a bot pricing at three times cost converted fewer customers but earned more on each, and since the same number walked in every day regardless, the arithmetic favoured greed. It beat the fair bot 43% to 10% on Easy. Once standing drives footfall, the gouger drops to **0%** — the worst outcome in the game. The two scores now agree instead of competing.
 
-### 6.4b The demand board
+### 8.1b The demand board
 
 **"What people ask for" is a first-class screen, not a statistic.** It lists,
 for the last week, every good the town asked after: how many were wanted, how
@@ -508,6 +508,13 @@ Customers persist across days: regulars, grudges, remembered orders. "Can you ha
 
 ### 13.4 Model selection
 
+> **Superseded, 2026-11-19.** The game runs on Anthropic's Claude Haiku 5.5.
+> Google's Gemini terms bar generative AI in a service likely to be used by
+> under-18s (§15, README, `docs/child-safety.md`), which is disqualifying for
+> this game whatever the price. The reasoning below is kept as it was written
+> and is no longer the plan. The costs it declined to guess are now measured:
+> ~2,115 input and 78 output tokens per counter exchange.
+
 **Start with Gemini 3.8 Flash and do not optimise for cost yet.** Get the skeleton built and the headless calibrations running first; token cost per game is not knowable until the harness reports real conversation volume, and guessing now would be guessing.
 
 Cost estimation and model selection become a real task once the harness exists — at which point a cheaper class (Flash Lite) may well serve for routine customer chat. **Any model ID must be verified against live provider documentation at the time it is chosen, never from memory.**
@@ -585,7 +592,7 @@ Two rules follow, and they are general:
 
 The fix was not to soften Easy. It was to build the thing the design had
 claimed since draft 1 — that listening is the rewarded skill — and had never
-actually given the player: the **"What people ask for"** board (6.4b), and a
+actually given the player: the **"What people ask for"** board (8.1b), and a
 plain count on the town screen of who rings the bell while the shop is
 unattended.
 

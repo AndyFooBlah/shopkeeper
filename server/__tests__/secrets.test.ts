@@ -2,8 +2,14 @@ import { describe, expect, it, beforeAll } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { handle } from '../handler'
+import { boundConverse, handle } from '../handler'
 import { normalise } from '../claude'
+import {
+  MAX_HISTORY,
+  MAX_NAME_CHARS,
+  MAX_PLAYER_CHARS,
+  MAX_UTTERANCE_CHARS,
+} from '../../src/ai/contract'
 
 /**
  * The API key must never reach anything that ships to a browser.
@@ -96,6 +102,66 @@ describe('the proxy is not a hole', () => {
       },
     })
     expect(res.status).toBe(400)
+  })
+
+  it('bounds every field that reaches a prompt, not just the one the player types', () => {
+    // The rate limiter counts calls, not their size. Before this, a modified
+    // client could send a paragraph as a customer's NAME and multiply the
+    // input tokens of a single request.
+    const long = 'x'.repeat(10_000)
+    const b = boundConverse({
+      customer: { name: long, wants: long, wantsLabel: long, qty: 1, regard: 0, visits: 0, disappointed: false },
+      shop: {
+        shopName: long, town: long, day: 1, daysToVerdict: 1,
+        postedPrice: 5, inStock: 1, unitCost: 2, currencyHint: long,
+      },
+      history: Array.from({ length: 200 }, () => ({ who: 'customer' as const, text: long })),
+      playerSaid: long,
+      difficulty: 'easy',
+    })
+
+    expect(b.customer.name.length).toBe(MAX_NAME_CHARS)
+    expect(b.customer.wantsLabel.length).toBe(MAX_NAME_CHARS)
+    expect(b.shop.town.length).toBe(MAX_NAME_CHARS)
+    expect(b.shop.currencyHint.length).toBe(MAX_NAME_CHARS)
+    expect(b.playerSaid.length).toBe(MAX_PLAYER_CHARS)
+    expect(b.history.length).toBe(MAX_HISTORY)
+    for (const u of b.history) expect(u.text.length).toBe(MAX_UTTERANCE_CHARS)
+
+    // The whole request, as characters, is now bounded by a small constant.
+    const total = JSON.stringify(b).length
+    expect(total).toBeLessThan(10_000)
+  })
+
+  it('keeps a null posted price null rather than turning it into zero', () => {
+    // The prompt says "a price you have not seen posted" for null and quotes
+    // the figure otherwise; zero would advertise free goods.
+    const b = boundConverse({
+      customer: { name: 'Ada', wants: 'soap', wantsLabel: 'bar of soap', qty: 1, regard: 0, visits: 0, disappointed: false },
+      shop: {
+        shopName: 'A', town: 'B', day: 1, daysToVerdict: 1,
+        postedPrice: null, inStock: 0, unitCost: null, currencyHint: 'c',
+      },
+      history: [], playerSaid: 'hello', difficulty: 'easy',
+    })
+    expect(b.shop.postedPrice).toBeNull()
+    expect(b.shop.unitCost).toBeNull()
+  })
+
+  it('survives a request whose fields are the wrong types entirely', () => {
+    const b = boundConverse({
+      customer: { name: 42, qty: 'lots' } as never,
+      shop: { day: NaN, inStock: Infinity } as never,
+      history: 'not an array' as never,
+      playerSaid: undefined as never,
+      difficulty: 'easy',
+    })
+    expect(b.customer.name).toBe('')
+    expect(b.customer.qty).toBe(0)
+    expect(b.shop.day).toBe(0)
+    expect(b.shop.inStock).toBe(0)
+    expect(b.history).toEqual([])
+    expect(b.playerSaid).toBe('')
   })
 
   it('serves nothing on an unknown route', async () => {

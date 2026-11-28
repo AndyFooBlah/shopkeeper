@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Engine } from '../../sim/engine'
 import { generateGame } from '../../content/worldgen'
 import { takeTurn } from '../conversation'
+import { describeQty } from '../../content/dialogue'
 import type { ConverseResponse } from '../contract'
 import type { GameState } from '../../sim/types'
 import { addLot } from '../../sim/inventory'
@@ -169,6 +170,63 @@ describe('the engine, not the model, decides what happens', () => {
     const turn = await takeTurn(engine, 'I could do 20c for you today', [], { fetchImpl: dead })
     expect(turn.source).toBe('fallback')
     expect(engine.state.cash).toBeGreaterThan(before)
+  })
+
+  /**
+   * The no-key path is what most people will see: the README's first claim is
+   * that the game is complete without an API key. These assert that the
+   * scripted customer can hear the only two things the counter's own quick
+   * replies say.
+   */
+  describe('the scripted customer, with no model at all', () => {
+    const dead = (async () => {
+      throw new Error('no key, no network')
+    }) as unknown as typeof fetch
+
+    it('accepts being told there are none, and leaves', async () => {
+      const { engine } = counterScene()
+      const c = engine.currentCustomer!
+      // Empty the shelf, so "none" is the truth.
+      ;(engine.state as GameState).inventory[c.wants] = []
+
+      const turn = await takeTurn(engine, "I've none today, I'm afraid.", [], { fetchImpl: dead })
+      expect(turn.source).toBe('fallback')
+      expect(turn.ended).toBe(true)
+      expect(turn.lines.at(-1)!.text).not.toMatch(/beg pardon/i)
+      expect(engine.currentCustomer).toBeNull()
+    })
+
+    it('does not send a paying customer away when the goods are on the shelf', async () => {
+      // The words alone must not do it: the shelf is checked too.
+      const { engine } = counterScene()
+      const turn = await takeTurn(engine, 'nothing doing at that price', [], { fetchImpl: dead })
+      expect(turn.ended).toBe(false)
+      expect(engine.currentCustomer).not.toBeNull()
+    })
+
+    it('answers a greeting by saying what it came in for', async () => {
+      const { engine } = counterScene()
+      const turn = await takeTurn(engine, 'Good day to you! What can I do for you?', [], {
+        fetchImpl: dead,
+      })
+      expect(turn.ended).toBe(false)
+      expect(turn.lines.at(-1)!.text).not.toMatch(/beg pardon/i)
+      expect(turn.lines.at(-1)!.text).toMatch(/if you have/i)
+
+      // It uses the game's own grammar: "2 calico dresses", never "2 calico dress".
+      const c = engine.currentCustomer!
+      const item = engine.world.items[c.wants]!
+      expect(turn.lines.at(-1)!.text).toContain(describeQty(item, c.qty))
+    })
+
+    it('still asks again when it genuinely cannot follow', async () => {
+      const { engine } = counterScene()
+      const turn = await takeTurn(engine, 'the weather has been very strange lately', [], {
+        fetchImpl: dead,
+      })
+      expect(turn.lines.at(-1)!.text).toMatch(/beg pardon/i)
+      expect(turn.ended).toBe(false)
+    })
   })
 
   it('does not fall over when the model returns nonsense', async () => {

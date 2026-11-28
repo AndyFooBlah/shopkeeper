@@ -4,7 +4,7 @@ A business-and-economics game for children. You inherit an empty general store
 in a small California town in 1883 and have one month to prove to the relative
 who gave it to you that you can run it.
 
-![The shop floor: a customer at the counter, the day's trade in the feed, the sign board below](docs/screenshots/01-shop-floor.jpg)
+![The shop floor: a customer at the counter, the notice that a computer writes their words, the sign board below](docs/screenshots/01-shop-floor.jpg)
 
 | Document | What it is |
 |---|---|
@@ -116,8 +116,9 @@ gcloud run services describe shopkeeper --region us-west1 --project shopkeeper-g
 gcloud secrets versions access latest --secret playtest-password --project shopkeeper-game
 ```
 
-The username is `player`. Both the password and the Gemini key live in Secret
-Manager and are injected at run time; neither is in the image or the repo.
+The username is `player`. Both the password and the Anthropic key live in
+Secret Manager and are injected at run time; neither is in the image or the
+repo.
 `npm run deploy:cloudrun` finishes by running `scripts/verify-deploy.sh`, which
 asserts the gate rather than assuming it — a deploy once took the lock off the
 door for five minutes and reported success while doing it.
@@ -148,6 +149,8 @@ real accounts are ever wanted.
 | ![The sign board and the demand board](docs/screenshots/02-sign-board-and-demand.jpg) | **What you charge, and what the town wants.** The sign board shows what each good costs you beside what you are asking. The board below it is the week's demand: the town has asked after 254 work shirts and this shop has not sold one, because it never learned to make them. |
 | ![The town map](docs/screenshots/03-town.jpg) | **The town.** Six places to spend money and an hour's walk to each. The shops are generated per game, boards and blurbs included, and their prices do not move however you ask. |
 | ![The progress chart](docs/screenshots/04-progress-chart.jpg) | **Whether you are going to make it.** One chart, one question: what the shop is worth against the pace it has to keep. The series colours were computed rather than chosen — green and red are indistinguishable under deuteranopia. |
+| ![The day's trade, most of it wordless](docs/screenshots/05-wordless-trade.jpg) | **Most trade is wordless.** Four callers in five never speak: they read the sign board, pay it or do not, and leave a line in the feed. This is why the demand board had to exist — the town's wants were arriving in a list that scrolled away. |
+| ![The title screen, with the notice that a computer writes the customers](docs/screenshots/00-title.jpg) | **It says what it is, before you start.** The same notice sits above the counter for as long as the counter is open, and the link goes to [`docs/child-safety.md`](docs/child-safety.md). Neither can be dismissed. |
 
 `npx tsx harness/demo-save.ts` writes a save nine days into a game, which is
 how these were taken.

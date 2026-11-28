@@ -1,4 +1,5 @@
 import type { Engine } from '../sim/engine'
+import type { ItemDef } from '../sim/types'
 import { format, formatColloquial, type Minor } from '../sim/money'
 import { describeQty } from '../content/dialogue'
 import { formatDue } from '../sim/calendar'
@@ -87,14 +88,7 @@ export async function takeTurn(
   if (!reply || !reply.say) {
     const prices = extractPrices(said)
     if (prices.length > 0) return settle(engine, prices[0]!, customer.qty, said, 'fallback')
-    return {
-      lines: [
-        { who: 'shopkeeper', text: said },
-        { who: 'customer', text: `Beg pardon, say again? How much for the ${item?.name ?? 'goods'}?` },
-      ],
-      ended: false,
-      source: 'fallback',
-    }
+    return scripted(engine, said, item, customer.qty)
   }
 
   engine.judgePoliteness(customer.customer, reply.politeness)
@@ -174,6 +168,58 @@ export async function takeTurn(
     default:
       return { lines, ended: false, source: 'model' }
   }
+}
+
+/**
+ * The scripted customer, for when there is no model.
+ *
+ * This is not a degraded mode. The game ships with no API key and is meant to
+ * be whole without one, so for most people this IS the counter. It used to be
+ * a single catch-all line, which meant the two quick replies the counter
+ * itself offers -- "Say good day" and "None today, sorry" -- were both
+ * answered with "Beg pardon, say again?". A customer who cannot hear the only
+ * two things the buttons say is worse than no buttons at all.
+ *
+ * Deliberately only three cases. Anything cleverer is the model's job, and
+ * pretending otherwise in regular expressions is how a fallback turns into a
+ * second, worse conversation engine.
+ */
+const SAYS_NONE = /\b(none|no more|not any|haven'?t any|have not any|out of them|sold out|all gone|nothing left|fresh out)\b/i
+const GREETS = /\b(good (day|morning|afternoon|evening)|hello|hallo|welcome|what can i do|how do you do|how can i help)\b/i
+
+function scripted(
+  engine: Engine,
+  said: string,
+  item: ItemDef | undefined,
+  qty: number,
+): TurnResult {
+  const lines: Utterance[] = [{ who: 'shopkeeper', text: said }]
+  // "2 calico dresses", not "2 calico dress": the game already knows how to
+  // say this and the fallback should not invent a second, worse grammar.
+  const errand = item ? describeQty(item, qty) : 'the goods'
+  const label = item?.name ?? 'goods'
+
+  // Told there are none, and there genuinely are none. Checking the shelf as
+  // well as the words matters: without it, "nothing doing" while the goods
+  // are on the shelf would send a paying customer out of the door.
+  if (SAYS_NONE.test(said) && engine.stockOf(engine.currentCustomer!.wants) === 0) {
+    lines.push({ who: 'customer', text: 'None? That is a pity. Good day to you.' })
+    // The same engine event the "Sorry, not today" button emits, so this
+    // changes the words and the number of clicks, never the simulation.
+    engine.turnAway()
+    return { lines, ended: true, source: 'fallback' }
+  }
+
+  if (GREETS.test(said)) {
+    lines.push({
+      who: 'customer',
+      text: `And to you. ${errand}, if you have ${qty === 1 ? 'it' : 'them'}?`,
+    })
+    return { lines, ended: false, source: 'fallback' }
+  }
+
+  lines.push({ who: 'customer', text: `Beg pardon, say again? How much for the ${label}?` })
+  return { lines, ended: false, source: 'fallback' }
 }
 
 /**
