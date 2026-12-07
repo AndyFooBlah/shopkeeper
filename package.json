@@ -16,18 +16,18 @@
     "deploy:cloudrun": "gcloud run deploy shopkeeper --source . --project shopkeeper-game --region us-west1 --allow-unauthenticated --set-env-vars PLAYTEST_USER=player --set-secrets ANTHROPIC_API_KEY=anthropic-key:latest,PLAYTEST_PASSWORD=playtest-password:latest && npm run verify:deploy"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.10",
-    "@types/react": "^19.3.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
 }
